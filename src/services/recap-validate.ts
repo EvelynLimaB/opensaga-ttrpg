@@ -126,6 +126,39 @@ export function validateRecap(
   };
 }
 
+/** Section-level check used before assembling the final ata. */
+export function validateSection(
+  id: string,
+  body: string,
+): { ok: boolean; problems: string[] } {
+  const text = body.trim();
+  if (!text) return { ok: false, problems: ['empty section'] };
+
+  if (id !== 'events') {
+    return text.length < 10
+      ? { ok: false, problems: ['section too short'] }
+      : { ok: true, problems: [] };
+  }
+
+  const titles = text
+    .split('\n')
+    .map((line) => line.match(SCENE_RE))
+    .filter((match): match is RegExpMatchArray => Boolean(match))
+    .map((match) => match[1].toLowerCase());
+
+  const problems: string[] = [];
+  if (titles.length === 0) problems.push('no numbered scenes');
+  if (titles.length > 15) problems.push(`too many scenes: ${titles.length} (max 15)`);
+  if (titles.length > 1) {
+    const distinct = new Set(titles).size;
+    if (distinct / titles.length < 0.6) {
+      problems.push(`scenes are repetitive: ${distinct} distinct of ${titles.length}`);
+    }
+  }
+
+  return { ok: problems.length === 0, problems };
+}
+
 /** Correction appended to the retry prompt when the first answer was invalid. */
 export function buildValidationFeedback(problems: string[]): string {
   return [

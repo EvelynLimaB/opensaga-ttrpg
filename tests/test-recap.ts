@@ -6,10 +6,12 @@ import {
   renderCues,
 } from '../src/services/recap-chunking';
 import {
+  assembleRecap,
   buildFinalSystemPrompt,
   buildFinalUserPrompt,
   buildMapSystemPrompt,
   recapSchema,
+  RECAP_SECTIONS,
 } from '../src/services/recap-prompt';
 import {
   createOpenAiCompatibleProvider,
@@ -321,28 +323,29 @@ class FakeRecapProvider implements RecapProvider {
     }
 
     this.finalCalls += 1;
-    return {
-      text: [
-        '# Campanha Teste - Resumo da sessão',
-        '## Resumo geral',
-        'O grupo investigou a casa.',
-        '## Acontecimentos da sessão',
+
+    // The final pass is one call per section; answer with a valid body for the
+    // section named in the prompt.
+    const heading = (request.prompt.match(/seção "(## [^"]+)"/) || [])[1] || '';
+    const bodies: Record<string, string> = {
+      '## Resumo geral': 'O grupo investigou a casa e encontrou a carta.',
+      '## Acontecimentos da sessão': [
         '### 1. A porta',
         'Encontraram uma porta trancada.',
-        '## NPCs e informações importantes',
-        'Nada identificado.',
-        '## Destaques dos personagens',
-        '### Kasane',
-        'Abriu a porta.',
-        '## Situação ao final da sessão',
-        'Dentro da casa.',
-        '## Pontos incertos',
-        'Nomes ambíguos no ASR.',
-        '## Nota sobre a transcrição',
-        'Transcrição automática.',
+        '### 2. O porão',
+        'Desceram ao porão com uma vela.',
+        '### 3. A carta',
+        'Acharam a carta de despejo sobre a mesa.',
       ].join('\n'),
-      truncated: false,
+      '## NPCs e informações importantes': '### Vera\nFato: cuida das crianças.',
+      '## Destaques dos personagens': '### Kasane\nAbriu a porta e leu a carta.',
+      '## Situação ao final da sessão': 'Dentro da casa, com a carta em mãos.',
+      '## Pontos incertos': '- Nomes ambíguos no ASR.',
+      '## Nota sobre a transcrição':
+        'Texto veio de ASR; nomes podem estar grafados foneticamente.',
     };
+
+    return { text: bodies[heading] ?? 'Nada identificado.', truncated: false };
   }
 }
 
@@ -360,7 +363,7 @@ async function testMapReduce(): Promise<void> {
 
   assert(result.chunks > 1, `expected multiple map chunks, got ${result.chunks}`);
   assert(provider.mapCalls === result.chunks, `one map call per chunk expected (${provider.mapCalls}/${result.chunks})`);
-  assert(provider.finalCalls === 1, 'exactly one final call expected');
+  assert(provider.finalCalls === RECAP_SECTIONS.length, `one call per section expected (${provider.finalCalls}/${RECAP_SECTIONS.length})`);
   assert(
     result.markdown.startsWith('# Campanha Teste - Resumo da sessão'),
     'recap must start with the required title',
@@ -486,6 +489,23 @@ function testValidation(): void {
   const feedback = buildValidationFeedback(['too many scenes: 40 (max 20)']);
   assert(feedback.includes('too many scenes'), 'feedback must quote the problem');
   assert(feedback.includes('3 e 15'), 'feedback must restate the scene rule');
+
+  // A model that echoes the section heading must not produce an empty section.
+  const assembled = assembleRecap('Campanha', {
+    overview: 'Resumo.',
+    events: '### 1. A porta\nAbriram a porta.',
+    npcs: '## NPCs e informações importantes\n### Vera\nFato: cuida das crianças.',
+    characters: '### Kasane\nAbriu a porta.',
+    state: 'Dentro da casa.',
+    uncertain: '## Pontos incertos\n- Nomes ambíguos.',
+    transcriptNote: '## Nota sobre a transcrição\nTexto veio de ASR.',
+  });
+  const echoed = validateRecap(assembled);
+  assert(echoed.ok, `echoed headings broke the ata: ${echoed.problems.join('; ')}`);
+  assert(
+    assembled.split('## Pontos incertos').length === 2,
+    'echoed heading duplicated the section title',
+  );
 
   console.log('✅ recap validation: structure, scene cap and loop detection');
 }

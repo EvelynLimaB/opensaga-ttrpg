@@ -1,18 +1,21 @@
 import { Config } from '../config';
 import { chunkCues, groupTextFragments, parseSrt, renderCues } from './recap-chunking';
 import {
-  buildFinalSystemPrompt,
-  buildFinalUserPrompt,
+  assembleRecap,
   buildMapSystemPrompt,
   buildMapUserPrompt,
   buildReduceSystemPrompt,
   buildReduceUserPrompt,
+  buildSectionSystemPrompt,
+  buildSectionUserPrompt,
+  RECAP_SECTIONS,
+  RecapSectionId,
 } from './recap-prompt';
 import {
   createRecapProvider,
   RecapProvider,
 } from './recap-provider';
-import { buildValidationFeedback, validateRecap } from './recap-validate';
+import { buildValidationFeedback, validateRecap, validateSection } from './recap-validate';
 
 /**
  * Map-reduce campaign recap.
@@ -26,7 +29,6 @@ import { buildValidationFeedback, validateRecap } from './recap-validate';
 
 const MAP_MAX_TOKENS = 1500;
 const REDUCE_MAX_TOKENS = 1500;
-const FINAL_MAX_TOKENS = 4000;
 const MAP_OVERLAP_CUES = 2;
 const MIN_CHUNK_CHARS = 2000;
 
@@ -52,18 +54,17 @@ export interface RecapGenerateOptions {
   maxChars?: number;
 }
 
-function finalMarkdown(raw: string, campaign: string): string {
-  let text = raw.trim();
-
-  // Some models wrap the answer in a fenced block despite instructions.
-  const fence = text.match(/^```(?:markdown|md)?\s*\n([\s\S]*?)\n```$/);
-  if (fence) text = fence[1].trim();
-
-  if (!text.startsWith('#')) {
-    text = `# ${campaign} - Resumo da sessão\n\n${text}`;
-  }
-
-  return `${text}\n`;
+/**
+ * Clean a section body: models often wrap it in a fence or echo the section
+ * heading. A echoed `##` heading would make the assembled ata look like an
+ * empty section, so strip it here.
+ */
+function normalizeSectionBody(raw: string): string {
+  let body = raw.trim();
+  const fence = body.match(/^```[a-z]*\s*\n([\s\S]*?)\n```$/i);
+  if (fence) body = fence[1].trim();
+  body = body.replace(/^##\s+[^\n]*\n+/, '').trim();
+  return body;
 }
 
 export class RecapService {
@@ -155,53 +156,62 @@ export class RecapService {
       level = merged;
     }
 
-    const finalSystem = buildFinalSystemPrompt(language);
-    const basePrompt = buildFinalUserPrompt({
-      campaign,
-      language,
-      participants: request.participants,
-      instruction: request.instruction,
-      notes: level.join('\n\n---\n\n'),
-    });
+    // One call per section. A single "write the whole ata" call collapses on
+    // small local models: they drop a heading or enumerate one scene per line.
+    const notesText = level.join('\n\n---\n\n');
+    const parts = {} as Record<RecapSectionId, string>;
 
-    // Small local models degenerate (one scene per utterance, or a repeated
-    // sentence). Validate the structure and retry once with the problems named.
-    let lastProblems: string[] = [];
-
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      const prompt =
-        attempt === 1 ? basePrompt : `${basePrompt}\n\n${buildValidationFeedback(lastProblems)}`;
-
-      const final = await provider.complete({
-        system: finalSystem,
-        prompt,
-        maxTokens: FINAL_MAX_TOKENS,
+    for (const section of RECAP_SECTIONS) {
+      const system = buildSectionSystemPrompt(section.id, language);
+      const basePrompt = buildSectionUserPrompt(section.id, {
+        campaign,
+        language,
+        participants: request.participants,
+        instruction: request.instruction,
+        notes: notesText,
       });
-      truncated = truncated || final.truncated;
 
-      if (!final.text.trim()) {
-        lastProblems = ['empty answer'];
-        continue;
+      let body = '';
+      let problems: string[] = [];
+
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const prompt =
+          attempt === 1 ? basePrompt : `${basePrompt}\n\n${buildValidationFeedback(problems)}`;
+
+        const result = await provider.complete({
+          system,
+          prompt,
+          maxTokens: section.maxTokens,
+        });
+        truncated = truncated || result.truncated;
+
+        body = normalizeSectionBody(result.text);
+
+        const check = validateSection(section.id, body);
+        if (check.ok) break;
+
+        problems = check.problems;
+        console.warn(
+          `[RecapService] section ${section.id} attempt ${attempt} rejected: ${problems.join('; ')}`,
+        );
+        if (attempt === 2) body = '';
       }
 
-      const markdown = finalMarkdown(final.text, campaign);
-      const validation = validateRecap(markdown);
-
-      if (validation.ok) {
-        return {
-          markdown,
-          chunks: chunks.length,
-          reductions,
-          truncated,
-        };
-      }
-
-      lastProblems = validation.problems;
-      console.warn(
-        `[RecapService] attempt ${attempt} rejected: ${validation.problems.join('; ')}`,
-      );
+      parts[section.id] = body;
     }
 
-    throw new Error(`Recap output failed validation: ${lastProblems.join('; ')}`);
+    const markdown = assembleRecap(campaign, parts);
+    const validation = validateRecap(markdown);
+
+    if (!validation.ok) {
+      throw new Error(`Recap output failed validation: ${validation.problems.join('; ')}`);
+    }
+
+    return {
+      markdown,
+      chunks: chunks.length,
+      reductions,
+      truncated,
+    };
   }
 }
