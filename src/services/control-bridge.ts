@@ -384,6 +384,7 @@ export function createControlBridgeHandler(
   options: ControlBridgeHandlerOptions,
 ): (message: ControlMessageLike) => Promise<void> {
   const seen = new Map<string, true>();
+  let warnedEmptyContent = false;
   const now = options.now ?? (() => Date.now());
   const log: ControlBridgeLogger =
     options.logger ??
@@ -629,6 +630,19 @@ export function createControlBridgeHandler(
       }
 
       const content = (message.content ?? '').trim();
+
+      // A webhook message with no content in the control channel almost always
+      // means the privileged MessageContent intent is disabled, which silences
+      // every hotkey. Say it once instead of failing invisibly.
+      if (!content && message.webhookId) {
+        if (!warnedEmptyContent) {
+          warnedEmptyContent = true;
+          log(
+            'webhook command arrived with empty content: enable MESSAGE CONTENT INTENT in the Discord Developer Portal, or hotkey commands are ignored',
+          );
+        }
+        return;
+      }
 
       // Anything that is not a command payload is left alone: this channel may
       // also carry human chatter that should not be deleted.

@@ -12,7 +12,10 @@
 1. In your application, go to **Bot** (left sidebar)
 2. Click **"Reset Token"** → copy the token → this is your `DISCORD_TOKEN`
 3. Under **Privileged Gateway Intents**, enable:
-   - **Message Content Intent** - not required. The bot does not request it.
+   - ✅ **Message Content Intent** — **required.** The bot reads the signed
+     command that the GM app posts as a webhook message in the control channel.
+     With this off, the content arrives empty and every hotkey is silently
+     ignored (the bot logs a warning when it detects this).
    - ⬜ **Server Members Intent** — not required. Display names are resolved by
      fetching individual members over REST, which doesn't need this intent.
      Leave it off unless you add a feature that needs the full member list.

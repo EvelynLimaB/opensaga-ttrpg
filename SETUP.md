@@ -84,9 +84,10 @@ Links diretos:
 2. No menu da esquerda, **Bot** → **Reset Token** → **Copy**.
    O token aparece **uma única vez**. Cole num lugar seguro por alguns minutos:
    o script vai pedir.
-3. Ainda em **Bot**, em **Privileged Gateway Intents**, **não precisa ligar nada**:
-   o OpenSaga não usa intents privilegiados. (Se você já tinha ligado o
-   MESSAGE CONTENT INTENT para outro bot, pode deixar como está.)
+3. Ainda em **Bot**, em **Privileged Gateway Intents**, ligue
+   **MESSAGE CONTENT INTENT**. É o que permite o bot ler o comando que o app do
+   mestre manda no canal de controle; sem isso os atalhos são ignorados.
+   Salve (**Save Changes**).
 4. Em **General Information**, copie o **Application ID** — é o número no topo da
    página, logo abaixo do nome do app. É o mesmo valor que o `.env` chama de
    `DISCORD_CLIENT_ID`.

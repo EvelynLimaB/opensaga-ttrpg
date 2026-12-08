@@ -63,6 +63,10 @@ function boot(): void {
       GatewayIntentBits.Guilds,
       GatewayIntentBits.GuildVoiceStates,
       GatewayIntentBits.GuildMessages,
+      // Privileged. The GM control bridge reads the signed command from the
+      // webhook message body; without this intent the content arrives empty and
+      // every hotkey is silently ignored.
+      GatewayIntentBits.MessageContent,
     ],
   });
 
