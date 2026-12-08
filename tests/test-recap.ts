@@ -24,6 +24,7 @@ import {
   buildRecapShort,
   chunkDiscordText,
 } from '../src/services/recap-format';
+import { buildValidationFeedback, validateRecap } from '../src/services/recap-validate';
 
 function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
@@ -429,12 +430,73 @@ function testFormatting(): void {
   console.log('✅ recap formatting: short digest and Discord-sized chunks');
 }
 
+function testValidation(): void {
+  const good = [
+    '# Campanha - Resumo da sessão',
+    '## Resumo geral',
+    'O grupo investigou a casa e encontrou a carta.',
+    '## Acontecimentos da sessão',
+    '### 1. A chegada ao orfanato',
+    'Mello voltou e encontrou Vera.',
+    '### 2. O contrato',
+    'O grupo leu o contrato em voz alta.',
+    '### 3. A investigação',
+    'Kasane achou a carta de despejo.',
+    '## NPCs e informações importantes',
+    '### Vera',
+    'Fato: cuida das crianças. Suspeita: sabe mais do que diz.',
+    '## Destaques dos personagens',
+    '### Kasane',
+    'Conduziu a investigação.',
+    '## Situação ao final da sessão',
+    'O grupo decidiu ficar.',
+    '## Pontos incertos',
+    'O nome do NPC foi ouvido como "Elise" e "Elisa".',
+    '## Nota sobre a transcrição',
+    'Texto veio de ASR; nomes podem estar grafados foneticamente.',
+  ].join('\n');
+
+  const ok = validateRecap(good);
+  assert(ok.ok, `valid recap rejected: ${ok.problems.join('; ')}`);
+  assert(ok.scenes === 3, `scene count wrong: ${ok.scenes}`);
+
+  const looped = good.replace(
+    '### 3. A investigação\nKasane achou a carta de despejo.',
+    Array.from({ length: 40 }, (_, i) => `### ${i + 1}. Caio-Shiki diz que Goku está comendo.`).join('\n'),
+  );
+  const bad = validateRecap(looped);
+  assert(!bad.ok, 'degenerate scene list must be rejected');
+  assert(
+    bad.problems.some((p) => p.includes('too many scenes') || p.includes('repetitive')),
+    `expected a scene problem, got: ${bad.problems.join('; ')}`,
+  );
+
+  const missing = good.replace(
+    '## Pontos incertos\nO nome do NPC foi ouvido como "Elise" e "Elisa".\n',
+    '',
+  );
+  assert(!validateRecap(missing).ok, 'missing mandatory section must be rejected');
+
+  const repeated = `${good}\n${Array.from(
+    { length: 5 },
+    () => 'Esta linha longa se repete sem parar no texto gerado.',
+  ).join('\n')}`;
+  assert(!validateRecap(repeated).ok, 'repeated long line must be rejected');
+
+  const feedback = buildValidationFeedback(['too many scenes: 40 (max 20)']);
+  assert(feedback.includes('too many scenes'), 'feedback must quote the problem');
+  assert(feedback.includes('3 e 15'), 'feedback must restate the scene rule');
+
+  console.log('✅ recap validation: structure, scene cap and loop detection');
+}
+
 async function main(): Promise<void> {
   await testChunking();
   testPrompts();
   await testOpenAiAdapter();
   await testMapReduce();
   testFormatting();
+  testValidation();
 }
 
 main().catch((err) => {

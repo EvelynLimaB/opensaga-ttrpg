@@ -116,6 +116,7 @@ export function buildFinalSystemPrompt(language: string): string {
     `As notas são insumo, não texto final: reescreva tudo como uma ata coesa, em ${language}, sem copiar o formato interno das notas.`,
     ``,
     `Regras de conteúdo:`,
+    `- "Acontecimentos da sessão" tem entre 3 e 15 cenas. Cada cena cobre um bloco de eventos do mesmo assunto; NUNCA crie uma cena por fala e nunca repita a mesma cena ou a mesma frase.`,
     `- Cenas em ordem cronológica dentro de "Acontecimentos da sessão", numeradas como no modelo.`,
     `- Em "NPCs e informações importantes", separe explicitamente o que é fato do que é alegação, boato ou suspeita.`,
     `- Em "Destaques dos personagens", inclua apenas personagens com falas identificáveis na transcrição.`,

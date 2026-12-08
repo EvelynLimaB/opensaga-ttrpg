@@ -12,6 +12,7 @@ import {
   createRecapProvider,
   RecapProvider,
 } from './recap-provider';
+import { buildValidationFeedback, validateRecap } from './recap-validate';
 
 /**
  * Map-reduce campaign recap.
@@ -154,28 +155,53 @@ export class RecapService {
       level = merged;
     }
 
-    const final = await provider.complete({
-      system: buildFinalSystemPrompt(language),
-      prompt: buildFinalUserPrompt({
-        campaign,
-        language,
-        participants: request.participants,
-        instruction: request.instruction,
-        notes: level.join('\n\n---\n\n'),
-      }),
-      maxTokens: FINAL_MAX_TOKENS,
+    const finalSystem = buildFinalSystemPrompt(language);
+    const basePrompt = buildFinalUserPrompt({
+      campaign,
+      language,
+      participants: request.participants,
+      instruction: request.instruction,
+      notes: level.join('\n\n---\n\n'),
     });
-    truncated = truncated || final.truncated;
 
-    if (!final.text.trim()) {
-      throw new Error('Recap provider returned an empty recap');
+    // Small local models degenerate (one scene per utterance, or a repeated
+    // sentence). Validate the structure and retry once with the problems named.
+    let lastProblems: string[] = [];
+
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const prompt =
+        attempt === 1 ? basePrompt : `${basePrompt}\n\n${buildValidationFeedback(lastProblems)}`;
+
+      const final = await provider.complete({
+        system: finalSystem,
+        prompt,
+        maxTokens: FINAL_MAX_TOKENS,
+      });
+      truncated = truncated || final.truncated;
+
+      if (!final.text.trim()) {
+        lastProblems = ['empty answer'];
+        continue;
+      }
+
+      const markdown = finalMarkdown(final.text, campaign);
+      const validation = validateRecap(markdown);
+
+      if (validation.ok) {
+        return {
+          markdown,
+          chunks: chunks.length,
+          reductions,
+          truncated,
+        };
+      }
+
+      lastProblems = validation.problems;
+      console.warn(
+        `[RecapService] attempt ${attempt} rejected: ${validation.problems.join('; ')}`,
+      );
     }
 
-    return {
-      markdown: finalMarkdown(final.text, campaign),
-      chunks: chunks.length,
-      reductions,
-      truncated,
-    };
+    throw new Error(`Recap output failed validation: ${lastProblems.join('; ')}`);
   }
 }
