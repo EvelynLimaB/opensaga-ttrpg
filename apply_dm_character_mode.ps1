@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 
 $repo = (Get-Location).Path
-if (-not (Test-Path '.git')) { throw 'Execute este script na raiz de C:\RPG\openrecapper.' }
+if (-not (Test-Path '.git')) { throw 'Execute este script na raiz de C:\RPG\opensaga.' }
 
 $status = git status --porcelain
 if ($status) {
@@ -626,8 +626,8 @@ Replace-Exact '.\src\services\worker-manager.ts' "      // Start silence-timeout
 # -----------------------------------------------------------------------------
 # index.ts button routing
 # -----------------------------------------------------------------------------
-Replace-Exact '.\src\index.ts' "import { openrecapperIssueCommand } from './commands/openrecapper-issue';" @'
-import { openrecapperIssueCommand } from './commands/openrecapper-issue';
+Replace-Exact '.\src\index.ts' "import { opensagaIssueCommand } from './commands/opensaga-issue';" @'
+import { opensagaIssueCommand } from './commands/opensaga-issue';
 import { CharacterModeService } from './services/character-mode-service';
 '@
 

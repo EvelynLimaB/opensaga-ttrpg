@@ -520,7 +520,7 @@ async function testSilenceFillerMaxCap() {
 
 // ─── Main ─────────────────────────────────────────────────────────────
 async function main() {
-  console.log('=== openrecapper mixdown test suite ===');
+  console.log('=== opensaga mixdown test suite ===');
 
   await testSilenceFillerBasic();
   await testSilenceFillerNoGap();

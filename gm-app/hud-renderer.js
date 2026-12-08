@@ -44,7 +44,7 @@ function renderMain(state) {
   const status = state.status || { kind: 'idle', text: '' };
   els.status.textContent = String(status.text || '');
   els.status.className = status.kind || 'idle';
-  els.caption.textContent = state.mode === 'npc' ? 'Novo NPC' : 'OpenRecapper';
+  els.caption.textContent = state.mode === 'npc' ? 'Novo NPC' : 'OpenSaga';
 }
 
 /** Rebuild the slot strip only when slots/active changed. */

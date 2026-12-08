@@ -11,7 +11,7 @@ function assert(condition: boolean, message: string): void {
 
 const originalDir = Config.RECORDINGS_DIR;
 const originalRetention = Config.RECORDING_RETENTION_DAYS;
-const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'openrecapper-cleanup-'));
+const temporaryRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'opensaga-cleanup-'));
 
 function createOldProcessedSession(name: string): string {
   const timestamp = Date.now() - 40 * 24 * 60 * 60 * 1000;

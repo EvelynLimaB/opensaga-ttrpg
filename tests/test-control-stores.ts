@@ -35,7 +35,7 @@ function ok(name: string, fn: () => void) {
   console.log(`  ok ${passed} - ${name}`);
 }
 
-const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'openrecapper-control-'));
+const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opensaga-control-'));
 const secretFile = path.join(workDir, 'control-secret');
 const channelFile = path.join(workDir, 'control-channel.json');
 process.env.CONTROL_CHANNEL_FILE = channelFile;

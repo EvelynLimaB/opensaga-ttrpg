@@ -1,9 +1,9 @@
 {
-  "name": "openrecapper-gm",
-  "version": "1.2.0",
+  "name": "opensaga-gm",
+  "version": "1.0.0",
   "private": true,
-  "description": "OpenRecapper GM companion",
-  "author": "OpenRecapper",
+  "description": "OpenSaga GM companion",
+  "author": "OpenSaga",
   "license": "MIT",
   "main": "main.js",
   "scripts": {
@@ -12,8 +12,8 @@
     "dist": "electron-builder --win nsis"
   },
   "build": {
-    "appId": "com.openrecapper.gm",
-    "productName": "OpenRecapper GM",
+    "appId": "com.opensaga.gm",
+    "productName": "OpenSaga GM",
     "directories": {
       "output": "release"
     },
@@ -40,7 +40,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "artifactName": "OpenRecapper-GM-Setup-${version}.exe"
+      "artifactName": "OpenSaga-GM-Setup-${version}.exe"
     }
   },
   "devDependencies": {

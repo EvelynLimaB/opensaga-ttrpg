@@ -33,7 +33,7 @@ podman run --rm --env-file .env `
   -v "${PWD}\recordings:/app/recordings" `
   -v "${PWD}\data:/app/data" `
   -v "${PWD}\recovery-map.json:/app/recovery-map.json:ro" `
-  --entrypoint node localhost/openrecapper:chunked-transcription `
+  --entrypoint node localhost/opensaga:chunked-transcription `
   /app/dist/retranscribe-session.js `
   /app/recordings/<session-directory> /app/recovery-map.json
 ```

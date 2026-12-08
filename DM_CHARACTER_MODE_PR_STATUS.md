@@ -1,6 +1,6 @@
-# OpenRecapper: live DM character mode
+# OpenSaga: live DM character mode
 
-Target repository: `EvelynLimaB/openrecapper`
+Target repository: `EvelynLimaB/opensaga`
 
 Planned branch: `feature/dm-character-mode-live`
 

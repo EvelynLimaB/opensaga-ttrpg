@@ -1,12 +1,12 @@
-﻿<#
-  Offline tests for start-openrecapper.ps1.
+<#
+  Offline tests for start-opensaga.ps1.
 
   The fake podman is a Node script executed by node.exe (a real PE). A .cmd
   shim would not start with UseShellExecute=false, which is exactly the defect
   that invalidated the previous test design.
 
   Run:
-    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-start-openrecapper.ps1
+    powershell -NoProfile -ExecutionPolicy Bypass -File scripts\test-start-opensaga.ps1
 #>
 [CmdletBinding()]
 param(
@@ -22,7 +22,7 @@ if ([string]::IsNullOrWhiteSpace($scriptRoot)) {
     $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 }
 if ([string]::IsNullOrWhiteSpace($ScriptPath)) {
-    $ScriptPath = Join-Path $scriptRoot 'start-openrecapper.ps1'
+    $ScriptPath = Join-Path $scriptRoot 'start-opensaga.ps1'
 }
 if ([string]::IsNullOrWhiteSpace($FakeScript)) {
     $FakeScript = Join-Path $scriptRoot 'fixtures\fake-podman.js'
@@ -118,7 +118,7 @@ function Invoke-Case {
         PodmanExe = $nodeExe
         PodmanArgPrefix = @($FakeScript)
         Machine = 'podman-machine-default'
-        Container = 'openrecapper'
+        Container = 'opensaga'
         LogPath = $logPath
         TotalBudgetSeconds = 60
     }
@@ -230,8 +230,8 @@ Invoke-Test -Name 'recovers a stopped machine and container' -Body {
     try {
         Assert-LogLine -Log $case.Log -Message 'Verificando Podman Machine...'
         Assert-LogLine -Log $case.Log -Message 'Máquina parada ou inacessível. Iniciando podman-machine-default...'
-        Assert-LogLine -Log $case.Log -Message 'Container parado. Iniciando openrecapper...'
-        Assert-LogLine -Log $case.Log -Message 'OpenRecapper está ativo (health=healthy).'
+        Assert-LogLine -Log $case.Log -Message 'Container parado. Iniciando opensaga...'
+        Assert-LogLine -Log $case.Log -Message 'OpenSaga está ativo (health=healthy).'
 
         $machineCall = $case.Calls | Where-Object { $_.argv[0] -eq 'machine' } | Select-Object -First 1
         Assert-True ($null -ne $machineCall) 'machine start was not invoked'
@@ -263,7 +263,7 @@ Invoke-Test -Name 'does not start a machine that is already available' -Body {
     try {
         $machineCalls = @($case.Calls | Where-Object { $_.argv[0] -eq 'machine' })
         Assert-True ($machineCalls.Count -eq 0) 'machine start must not run when info already works'
-        Assert-LogLine -Log $case.Log -Message 'OpenRecapper está ativo (health=healthy).'
+        Assert-LogLine -Log $case.Log -Message 'OpenSaga está ativo (health=healthy).'
     } finally {
         Remove-Item -LiteralPath $case.Dir -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -281,7 +281,7 @@ Invoke-Test -Name 'exits 3 when the container is missing' -Body {
     }
 
     try {
-        Assert-LogLine -Log $case.Log -Message 'ERRO: container openrecapper não existe. Imagem precisa ser criada/importada.'
+        Assert-LogLine -Log $case.Log -Message 'ERRO: container opensaga não existe. Imagem precisa ser criada/importada.'
     } finally {
         Remove-Item -LiteralPath $case.Dir -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -365,7 +365,7 @@ Invoke-Test -Name 'rotates a log larger than MaxLogBytes' -Body {
     }
 
     try {
-        Assert-LogLine -Log $case.Log -Message 'OpenRecapper está ativo (health=healthy).'
+        Assert-LogLine -Log $case.Log -Message 'OpenSaga está ativo (health=healthy).'
         Assert-True (Test-Path -LiteralPath (Join-Path $case.Dir 'startup.log.1')) 'log was not rotated'
     } finally {
         Remove-Item -LiteralPath $case.Dir -Recurse -Force -ErrorAction SilentlyContinue
@@ -663,7 +663,7 @@ Invoke-Test -Name 'keeps a persistent descendant after a successful run' -Body {
         Start-Sleep -Milliseconds 500
         Assert-True ($null -ne (Get-Process -Id $detachedPid -ErrorAction SilentlyContinue)) `
             "persistent descendant $detachedPid was killed by a successful run"
-        Assert-LogLine -Log $case.Log -Message 'OpenRecapper está ativo (health=healthy).'
+        Assert-LogLine -Log $case.Log -Message 'OpenSaga está ativo (health=healthy).'
     } finally {
         Stop-LeftoverPids -Pids @($detachedPid)
         Remove-Item -LiteralPath $case.Dir -Recurse -Force -ErrorAction SilentlyContinue
@@ -721,7 +721,7 @@ Invoke-Test -Name 'reaps a short-lived descendant on success' -Body {
         }
         Assert-True ($null -eq (Get-Process -Id $shortPid -ErrorAction SilentlyContinue)) `
             "short-lived descendant $shortPid did not exit"
-        Assert-LogLine -Log $case.Log -Message 'OpenRecapper está ativo (health=healthy).'
+        Assert-LogLine -Log $case.Log -Message 'OpenSaga está ativo (health=healthy).'
     } finally {
         Stop-LeftoverPids -Pids @($shortPid)
         Remove-Item -LiteralPath $case.Dir -Recurse -Force -ErrorAction SilentlyContinue
@@ -751,7 +751,7 @@ Invoke-Test -Name 'kills the descendants of a failed command' -Body {
         }
         Assert-True ($null -eq (Get-Process -Id $detachedPid -ErrorAction SilentlyContinue)) `
             "descendant $detachedPid survived a failed command"
-        Assert-True ($case.Log -match 'container openrecapper não existe') `
+        Assert-True ($case.Log -match 'container opensaga não existe') `
             "failure was not reported`n--- log ---`n$($case.Log)"
     } finally {
         Stop-LeftoverPids -Pids @($detachedPid)

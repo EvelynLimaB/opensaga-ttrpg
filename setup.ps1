@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-  Instalador do OpenRecapper no Windows (podman), para quem nao tem suporte.
+  Instalador do OpenSaga no Windows (podman), para quem nao tem suporte.
 
 .DESCRIPTION
   Faz o minimo necessario para o bot rodar:
     1. confere se o podman esta no PATH;
-    2. carrega openrecapper-image.tar, se ele estiver nesta pasta;
+    2. carrega opensaga-image.tar, se ele estiver nesta pasta;
     3. pergunta DISCORD_TOKEN, DISCORD_CLIENT_ID e DEEPGRAM_API_KEY sem ecoar;
     4. cria .env a partir de .env.example (faz backup de um .env existente);
     5. cria data\ e recordings\;
@@ -22,10 +22,10 @@
   Descreve o que seria feito (inclusive os comandos podman) e sai sem executar.
 
 .PARAMETER ImageTag
-  Imagem a usar. Padrao: openrecapper:1.4.0 (ou a tag encontrada no .tar).
+  Imagem a usar. Padrao: opensaga:1.4.0 (ou a tag encontrada no .tar).
 
 .PARAMETER ContainerName
-  Nome do container. Padrao: openrecapper.
+  Nome do container. Padrao: opensaga.
 
 .EXAMPLE
   powershell -NoProfile -File setup.ps1 -Help
@@ -37,8 +37,8 @@
 param(
   [switch]$Help,
   [switch]$WhatIf,
-  [string]$ImageTag = 'openrecapper:1.4.0',
-  [string]$ContainerName = 'openrecapper'
+  [string]$ImageTag = 'opensaga:1.4.0',
+  [string]$ContainerName = 'opensaga'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,10 +60,10 @@ $examplePath = Join-Path $root '.env.example'
 $envPath     = Join-Path $root '.env'
 $dataPath    = Join-Path $root 'data'
 $recordPath  = Join-Path $root 'recordings'
-$tarPath     = Join-Path $root 'openrecapper-image.tar'
+$tarPath     = Join-Path $root 'opensaga-image.tar'
 
 function Show-Plan {
-  Write-Host "OpenRecapper - plano de instalacao (WhatIf: nada sera alterado)"
+  Write-Host "OpenSaga - plano de instalacao (WhatIf: nada sera alterado)"
   Write-Host ""
   Write-Host "  pasta:            $root"
   Write-Host "  imagem:           $ImageTag"
@@ -72,9 +72,9 @@ function Show-Plan {
   Write-Host "  passos:"
   Write-Host "   1. verificar 'podman' no PATH"
   if (Test-Path -LiteralPath $tarPath) {
-    Write-Host "   2. podman load -i openrecapper-image.tar"
+    Write-Host "   2. podman load -i opensaga-image.tar"
   } else {
-    Write-Host "   2. (sem openrecapper-image.tar; a imagem '$ImageTag' precisa existir)"
+    Write-Host "   2. (sem opensaga-image.tar; a imagem '$ImageTag' precisa existir)"
   }
   Write-Host "   3. perguntar DISCORD_TOKEN, DISCORD_CLIENT_ID e DEEPGRAM_API_KEY (sem eco)"
   if (Test-Path -LiteralPath $envPath) {
@@ -94,7 +94,7 @@ if ($WhatIf) {
   exit 0
 }
 
-Write-Host "OpenRecapper - instalacao assistida" -ForegroundColor Cyan
+Write-Host "OpenSaga - instalacao assistida" -ForegroundColor Cyan
 Write-Host "Nada do que voce digitar sera exibido ou gravado em log."
 
 # ---------------------------------------------------------------------------
@@ -117,7 +117,7 @@ Write-Ok "podman encontrado: $($podman.Source)"
 Write-Step 'Verificando a imagem do bot'
 
 if (Test-Path -LiteralPath $tarPath) {
-  Write-Host "   carregando openrecapper-image.tar (pode demorar alguns minutos)..."
+  Write-Host "   carregando opensaga-image.tar (pode demorar alguns minutos)..."
   $loadOutput = & podman load -i $tarPath 2>&1
   if ($LASTEXITCODE -ne 0) {
     Write-Bad 'podman load falhou. Veja a mensagem acima e tente de novo.'
@@ -142,7 +142,7 @@ try {
 
 if (-not $imageOk) {
   Write-Bad "A imagem '$ImageTag' nao existe neste podman."
-  Write-Host '   Coloque openrecapper-image.tar nesta pasta e rode o script de novo,'
+  Write-Host '   Coloque opensaga-image.tar nesta pasta e rode o script de novo,'
   Write-Host '   ou informe outra imagem com -ImageTag <nome:tag>.'
   exit 1
 }
@@ -350,4 +350,4 @@ Write-Host '  4. Para parar: /stop channel:<canal de voz>'
 Write-Host '  5. Rode /pair e cole o codigo no app do GM (Import).'
 Write-Host ''
 Write-Host 'Leia SETUP.md para o passo a passo completo e o que fazer se algo falhar.'
-Write-Host 'Diagnostico rapido:  podman logs --tail 50 openrecapper'
+Write-Host 'Diagnostico rapido:  podman logs --tail 50 opensaga'

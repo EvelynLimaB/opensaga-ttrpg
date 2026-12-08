@@ -57,7 +57,7 @@ export const Config = {
   DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID!,
   DEEPGRAM_API_KEY: process.env.DEEPGRAM_API_KEY!,
   // Display name used in health-check alerts and email subjects.
-  BOT_NAME: process.env.BOT_NAME || 'OpenRecapper',
+  BOT_NAME: process.env.BOT_NAME || 'OpenSaga',
   // Meeting names offered by /record's name option. Date is appended automatically.
   RECORD_MEETING_NAMES: recordMeetingNames,
   RECORDINGS_DIR: process.env.RECORDINGS_DIR || path.join(__dirname, '..', 'recordings'),
@@ -108,7 +108,7 @@ export const Config = {
   // `add`/`create`) are persisted. Defaults to ./data/characters.json.
   // Global to the process, not per guild: one bot instance, one campaign.
   CHARACTERS_FILE: process.env.CHARACTERS_FILE || '',
-  // GitHub issue filing via the /openrecapper-issue command (optional). The
+  // GitHub issue filing via the /opensaga-issue command (optional). The
   // command self-disables when token/owner/repo are unset. Use a fine-grained
   // PAT scoped to "Issues: Read & Write" on the single target repo.
   GITHUB_TOKEN: process.env.GITHUB_TOKEN || '',

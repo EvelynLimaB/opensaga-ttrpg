@@ -5,7 +5,7 @@ data/
 data.bak-*/
 .env
 .env.bak-*
-openrecapper-image.tar
+opensaga-image.tar
 *.pcm
 *.wav
 grapevine-routes.json

@@ -9,7 +9,7 @@ import { scheduleCommand } from './commands/schedule';
 import { recordAccessCommand } from './commands/record-access';
 import { setSummaryChannelCommand } from './commands/set-summary-channel';
 import { dmCommand } from './commands/dm';
-import { openrecapperIssueCommand } from './commands/openrecapper-issue';
+import { opensagaIssueCommand } from './commands/opensaga-issue';
 import { pairCommand } from './commands/pair';
 import { WorkerManager } from './services/worker-manager';
 import { RecorderPool } from './services/recorder-pool';
@@ -82,7 +82,7 @@ function boot(): void {
   commands.set(recordAccessCommand.data.name, recordAccessCommand);
   commands.set(setSummaryChannelCommand.data.name, setSummaryChannelCommand);
   commands.set(dmCommand.data.name, dmCommand);
-  commands.set(openrecapperIssueCommand.data.name, openrecapperIssueCommand);
+  commands.set(opensagaIssueCommand.data.name, opensagaIssueCommand);
   commands.set(pairCommand.data.name, pairCommand);
 
   setClient(client);

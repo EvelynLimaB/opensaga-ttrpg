@@ -1,4 +1,4 @@
-# OpenRecapper GM App
+# OpenSaga GM App
 
 App de bandeja para o mestre: um atalho global troca o rótulo do speaker na gravação
 em andamento, sem passar pelo gateway do Discord (a latência do gateway atrasaria o

@@ -1,5 +1,5 @@
-﻿<#
-  OpenRecapper service watchdog.
+<#
+  OpenSaga service watchdog.
 
   Design constraints:
   - Windows PowerShell 5.1 turns native stderr into a terminating error when
@@ -19,8 +19,8 @@ param(
     [string]$DisableJobObject = 'false',
     [string]$SimulateTreeUnconfirmed = 'false',
     [string]$Machine = 'podman-machine-default',
-    [string]$Container = 'openrecapper',
-    [string]$LogPath = 'D:\RPG\openrecapper\data\service\startup.log',
+    [string]$Container = 'opensaga',
+    [string]$LogPath = 'D:\RPG\opensaga\data\service\startup.log',
     [int]$TotalBudgetSeconds = 180,
     [int]$ReadyTimeoutSeconds = 180,
     [int]$ProbeTimeoutSeconds = 20,
@@ -513,7 +513,7 @@ $remaining = Get-RemainingMs
 if ($remaining -le 0) {
     # Do not start an external call after the budget is gone. The container was
     # already verified running above, so this is a known, logged state.
-    Write-Log 'OpenRecapper está ativo (health=skipped-budget).'
+    Write-Log 'OpenSaga está ativo (health=skipped-budget).'
     exit 0
 }
 
@@ -526,5 +526,5 @@ if (-not $health.TreeConfirmed) { Exit-TreeUnconfirmed }
 
 $healthText = if ($health.ExitCode -eq 0 -and $health.Output.Trim()) { $health.Output.Trim() } else { 'unknown' }
 
-Write-Log "OpenRecapper está ativo (health=$healthText)."
+Write-Log "OpenSaga está ativo (health=$healthText)."
 exit 0

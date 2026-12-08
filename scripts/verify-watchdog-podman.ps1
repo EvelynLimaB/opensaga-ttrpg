@@ -1,5 +1,5 @@
-﻿<#
-  Integration check for start-openrecapper.ps1 against a real Podman machine.
+<#
+  Integration check for start-opensaga.ps1 against a real Podman machine.
 
   This script is NOT part of `npm test`: it starts a VM. It refuses anything
   that is not a disposable machine named `ocr-jobtest-*`, so it cannot touch a
@@ -16,7 +16,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$PodmanExe,
     [Parameter(Mandatory = $true)][string]$Machine,
-    [string]$Container = 'openrecapper',
+    [string]$Container = 'opensaga',
     [Parameter(Mandatory = $true)][string]$LogPath,
     [int]$TotalBudgetSeconds = 180,
     [switch]$KeepRunning
@@ -39,13 +39,13 @@ if (-not (Test-Path -LiteralPath $PodmanExe)) {
 
 # The watchdog's production log must never be the target of an integration run:
 # it would mix VM churn into the operator's real service history.
-$productionLog = 'D:\RPG\openrecapper\data\service\startup.log'
+$productionLog = 'D:\RPG\opensaga\data\service\startup.log'
 if ([System.IO.Path]::GetFullPath($LogPath) -eq [System.IO.Path]::GetFullPath($productionLog) -or
-    $LogPath -match '(?i)[\\/]openrecapper[\\/]data[\\/]service[\\/]') {
+    $LogPath -match '(?i)[\\/]opensaga[\\/]data[\\/]service[\\/]') {
     throw "recusando LogPath '$LogPath': não use o log de produção"
 }
 
-$watchdog = Join-Path $PSScriptRoot 'start-openrecapper.ps1'
+$watchdog = Join-Path $PSScriptRoot 'start-opensaga.ps1'
 if (-not (Test-Path -LiteralPath $watchdog)) {
     throw "watchdog não encontrado: $watchdog"
 }
@@ -147,7 +147,7 @@ $firstLog = Invoke-Watchdog
 if ($firstLog -notmatch 'Máquina parada ou inacessível') {
     throw "o watchdog não relatou a máquina parada`n--- log ---`n$firstLog"
 }
-if ($firstLog -notmatch 'OpenRecapper está ativo') {
+if ($firstLog -notmatch 'OpenSaga está ativo') {
     throw "o watchdog não confirmou o serviço ativo`n--- log ---`n$firstLog"
 }
 

@@ -3,7 +3,7 @@
 ## 1. Create a Discord Application
 
 1. Go to [Discord Developer Portal](https://discord.com/developers/applications)
-2. Click **"New Application"** → name it (e.g., "OpenRecapper") → **Create**
+2. Click **"New Application"** → name it (e.g., "OpenSaga") → **Create**
 3. Note the **Application ID** — the number at the top of the page. This is your
    `DISCORD_CLIENT_ID`.
 
@@ -35,7 +35,7 @@ The bot needs these permissions:
 | Attach Files | Upload transcript & audio files |
 | Embed Links | Render R2 download links posted in results |
 | Read Message History | Context for the transcript channel |
-| Manage Channels | `/pair` creates the private `#openrecapper-control` channel |
+| Manage Channels | `/pair` creates the private `#opensaga-control` channel |
 | Manage Webhooks | `/pair` creates the webhook inside that channel |
 
 **Permission integer:** `3263488` — View Channel, Connect, Speak, Send Messages,
@@ -98,7 +98,7 @@ Transcription (both live and batch) uses [Deepgram](https://deepgram.com/).
 
 ```bash
 # Register the slash commands (/record, /stop, /status, /schedule,
-# /record-access, /set-summary-channel, /openrecapper-issue, /grapevine,
+# /record-access, /set-summary-channel, /opensaga-issue, /grapevine,
 # /test-schedule) with Discord
 npm run register
 

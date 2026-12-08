@@ -1,4 +1,4 @@
-# Instalando o OpenRecapper (sem suporte)
+# Instalando o OpenSaga (sem suporte)
 
 Este guia é para quem **nunca mexeu com Discord bot, Docker ou terminal**. São
 quatro etapas: preparar os arquivos e as contas, criar o bot no site do Discord,
@@ -9,7 +9,7 @@ rodar **um script** no seu computador, e fazer o primeiro teste no servidor.
 
 **Três palavras que aparecem o tempo todo:**
 
-- **imagem** — o bot já pronto, num arquivo só (`openrecapper-image.tar`). Nada é
+- **imagem** — o bot já pronto, num arquivo só (`opensaga-image.tar`). Nada é
   compilado.
 - **container** — essa imagem rodando. É o bot "ligado".
 - **Podman** — o programa que liga e desliga o container para você.
@@ -33,10 +33,10 @@ rodar **um script** no seu computador, e fazer o primeiro teste no servidor.
      falhas no fim deste guia.
    - Reserve **~5 GB livres** em disco: o download é 753 MB e a imagem ocupa mais
      que isso depois de carregada.
-2. **Os arquivos**, todos numa pasta só (sugestão: `C:\OpenRecapper`):
-   - `openrecapper-image.tar` (a imagem do bot, ~753 MB);
+2. **Os arquivos**, todos numa pasta só (sugestão: `C:\OpenSaga`):
+   - `opensaga-image.tar` (a imagem do bot, ~753 MB);
    - `setup.ps1` e `.env.example`;
-   - `OpenRecapper-GM-Setup-1.2.0.exe` — só se você vai usar mesa de RPG.
+   - `OpenSaga-GM-Setup-1.2.0.exe` — só se você vai usar mesa de RPG.
 3. **Conta no Discord** que seja dona do servidor, ou com a permissão
    **Gerenciar Servidor**. Sem isso os comandos `/record` e `/pair` são recusados.
 4. **Conta na Deepgram** (<https://console.deepgram.com>). Tem crédito inicial;
@@ -45,31 +45,31 @@ rodar **um script** no seu computador, e fazer o primeiro teste no servidor.
 
 ### De onde baixar cada arquivo
 
-Tudo sai da mesma página: <https://github.com/EvelynLimaB/openrecapper/releases>.
+Tudo sai da mesma página: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases>.
 "*Assets*" é a lista de arquivos que abre embaixo de cada versão.
 
 | Versão | Arquivo | Para quê |
 | --- | --- | --- |
-| `v1.4.0` | `openrecapper-setup.zip` | contém `setup.ps1` e `.env.example` |
-| `v1.4.0` | `openrecapper-image.tar` | o bot (753 MB) |
-| `v1.2.0-gm-app` | `OpenRecapper-GM-Setup-1.2.0.exe` | só para mesas de RPG |
+| `v1.4.0` | `opensaga-setup.zip` | contém `setup.ps1` e `.env.example` |
+| `v1.4.0` | `opensaga-image.tar` | o bot (753 MB) |
+| `v1.2.0-gm-app` | `OpenSaga-GM-Setup-1.2.0.exe` | só para mesas de RPG |
 
 Links diretos:
 
-- setup: <https://github.com/EvelynLimaB/openrecapper/releases/download/v1.4.0/openrecapper-setup.zip>
-- imagem: <https://github.com/EvelynLimaB/openrecapper/releases/download/v1.4.0/openrecapper-image.tar>
-- app: <https://github.com/EvelynLimaB/openrecapper/releases/download/v1.2.0-gm-app/OpenRecapper-GM-Setup-1.2.0.exe>
+- setup: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.4.0/opensaga-setup.zip>
+- imagem: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.4.0/opensaga-image.tar>
+- app: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.2.0-gm-app/OpenSaga-GM-Setup-1.2.0.exe>
 
 **Monte a pasta assim:**
 
-1. Crie a pasta `C:\OpenRecapper`.
-2. Baixe o `openrecapper-setup.zip`, clique com o botão direito → **Extrair tudo** e
-   escolha `C:\OpenRecapper` como destino.
-3. Baixe o `openrecapper-image.tar` e **mova** para `C:\OpenRecapper`. **Não**
+1. Crie a pasta `C:\OpenSaga`.
+2. Baixe o `opensaga-setup.zip`, clique com o botão direito → **Extrair tudo** e
+   escolha `C:\OpenSaga` como destino.
+3. Baixe o `opensaga-image.tar` e **mova** para `C:\OpenSaga`. **Não**
    extraia e não abra o `.tar` — ele é usado como está.
 
-**Critério:** ao abrir `C:\OpenRecapper`, você vê lado a lado `setup.ps1`,
-`.env.example` e `openrecapper-image.tar`.
+**Critério:** ao abrir `C:\OpenSaga`, você vê lado a lado `setup.ps1`,
+`.env.example` e `opensaga-image.tar`.
 
 > Os arquivos acima são publicados nessa página de releases. O código-fonte do
 > projeto fica em outro repositório — quem só quer instalar não precisa dele.
@@ -79,7 +79,7 @@ Links diretos:
 ## Parte 1 — Criar o bot no Discord
 
 1. Abra <https://discord.com/developers/applications> e clique em **New Application**.
-   Dê um nome (ex.: `OpenRecapper`) e confirme.
+   Dê um nome (ex.: `OpenSaga`) e confirme.
 2. No menu da esquerda, **Bot** → **Reset Token** → **Copy**.
    O token aparece **uma única vez**. Cole num lugar seguro por alguns minutos:
    o script vai pedir.
@@ -117,11 +117,11 @@ Deepgram**. Não cole nenhum deles em canal público.
    arraste a pasta para a janela, ou digite o caminho:
 
    ```powershell
-   cd "C:\OpenRecapper"
+   cd "C:\OpenSaga"
    ```
 
    Aperte Enter. **Critério:** o começo da linha passa a terminar em
-   `...\OpenRecapper>`. Se continuar em `C:\Users\seu-nome>`, o caminho não entrou.
+   `...\OpenSaga>`. Se continuar em `C:\Users\seu-nome>`, o caminho não entrou.
 
 3. Rode o script — na primeira vez, **só este comando**:
 
@@ -153,7 +153,7 @@ O script então:
 | Etapa | O que acontece | Como saber que deu certo |
 | --- | --- | --- |
 | podman | confere se o Podman está instalado | `ok podman encontrado` |
-| imagem | carrega `openrecapper-image.tar` | `ok imagem carregada` |
+| imagem | carrega `opensaga-image.tar` | `ok imagem carregada` |
 | `.env` | cria o arquivo de configuração | `ok .env criado` |
 | pastas | cria `data\` e `recordings\` | `ok criada ...` |
 | container | sobe o bot com reinício automático | `ok container em execucao` |
@@ -167,7 +167,7 @@ mostrados de novo.**
    Desktop iniciar junto com o Windows: nas configurações do Podman Desktop,
    procure **Start at login** (iniciar com o Windows) e ative.
    **Critério:** reinicie o computador, abra uma janela nova do PowerShell (menu
-   Iniciar) e rode `podman ps`. Deve aparecer um container chamado `openrecapper`
+   Iniciar) e rode `podman ps`. Deve aparecer um container chamado `opensaga`
    com status `Up` — em português, "Em execução".
 
 ---
@@ -192,7 +192,7 @@ mostrados de novo.**
 
    A segunda lista vem de `RECORD_MEETING_NAMES` no `.env`, que por padrão traz só
    `UNNAMED-MEETING`. Para usar o nome da sua mesa:
-   1. abra `C:\OpenRecapper\.env` com o **Bloco de Notas** (botão direito →
+   1. abra `C:\OpenSaga\.env` com o **Bloco de Notas** (botão direito →
       **Abrir com** → Bloco de Notas);
    2. troque a linha por `RECORD_MEETING_NAMES=UNNAMED-MEETING,MinhaMesa`
       (vírgula, sem espaço);
@@ -213,13 +213,13 @@ mostrados de novo.**
 
 ### Ligar o app do GM (opcional, para mesas de RPG)
 
-1. Instale o `OpenRecapper-GM-Setup-1.2.0.exe` e abra. Se o Windows mostrar
+1. Instale o `OpenSaga-GM-Setup-1.2.0.exe` e abra. Se o Windows mostrar
    "O Windows protegeu o seu PC", clique em **Mais informações** →
    **Executar assim mesmo**. O app fica na bandeja do sistema, perto do relógio
    (pode estar escondido no **^**).
 2. No Discord, rode **`/pair`** num canal de texto. Você precisa ser dono do
    servidor ou ter **Gerenciar Servidor**.
-3. O bot cria o canal privado **`#openrecapper-control`** (só o bot e você veem) e
+3. O bot cria o canal privado **`#opensaga-control`** (só o bot e você veem) e
    responde com um **código** de uma linha.
 4. Na janela do app, clique em **Import**, cole o código e confirme.
 5. Pronto: os atalhos do app trocam o personagem que está falando, e as legendas
@@ -234,7 +234,7 @@ mostrados de novo.**
 
 O código funciona como uma senha: não publique. Se vazar, rode `/pair` de novo.
 Para trocar também o segredo, apague `data\control-secret`, reinicie o container
-(`podman restart openrecapper`) e rode `/pair` de novo — sem o reinício o segredo
+(`podman restart opensaga`) e rode `/pair` de novo — sem o reinício o segredo
 antigo continua valendo.
 
 ---
@@ -245,11 +245,11 @@ antigo continua valendo.
 | --- | --- |
 | "podman não foi encontrado" | Instale o Podman Desktop, abra uma vez, feche e abra o PowerShell de novo. |
 | O Podman pede WSL2 ou fala em virtualização | Aceite instalar o WSL2. Se disser que a virtualização está desabilitada, reinicie e ative **Virtualization** (Intel) ou **SVM** (AMD) na BIOS — sem isso o Podman não liga a máquina virtual. |
-| "A imagem ... não existe" | Confirme que `openrecapper-image.tar` está na mesma pasta do `setup.ps1`. Se o erro citar outra tag, veja o nome real com `podman images`. |
+| "A imagem ... não existe" | Confirme que `opensaga-image.tar` está na mesma pasta do `setup.ps1`. Se o erro citar outra tag, veja o nome real com `podman images`. |
 | "o registro dos comandos falhou" | Token ou Application ID errado. Rode o script de novo e cole os valores atuais quando ele perguntar. |
 | Não sei onde digitar os comandos `podman ...` | Menu Iniciar → `PowerShell` → Enter. Pode ser de qualquer pasta. |
 | O Windows bloqueou o instalador do app | Clique em **Mais informações** → **Executar assim mesmo**. |
-| Container para logo em seguida | `podman logs --tail 50 openrecapper`. Erros comuns: `Missing required env vars` (faltou algo no `.env`) ou token inválido (gere um novo no portal e rode o script de novo). |
+| Container para logo em seguida | `podman logs --tail 50 opensaga`. Erros comuns: `Missing required env vars` (faltou algo no `.env`) ou token inválido (gere um novo no portal e rode o script de novo). |
 | `/record` não aparece no Discord | Os comandos globais podem levar até ~1 hora para propagar na primeira vez. Reinicie o app do Discord. |
 | `/record` diz que falta permissão | Você precisa ser dono do servidor ou ter **Gerenciar Servidor**, ou receber acesso com `/record-access grant` de um admin. |
 | `/record` não deixa escolher o nome da mesa | A lista vem de `RECORD_MEETING_NAMES` no `.env`. Ajuste, salve e rode o `setup.ps1` de novo (o `.env` é preservado). |
@@ -265,8 +265,8 @@ antigo continua valendo.
 - **`data\`** — estado do bot: agendamentos, DM por servidor, canal de controle e o
   segredo gerado automaticamente (`data\control-secret`).
 - **`recordings\`** — áudios e transcrições.
-- **Container**: `podman logs --tail 50 openrecapper`, `podman restart openrecapper`,
-  `podman stop openrecapper`.
+- **Container**: `podman logs --tail 50 opensaga`, `podman restart opensaga`,
+  `podman stop opensaga`.
 
 > Backup: copiar `data\` e `recordings\` é suficiente. **Não** publique `.env`,
 > `.env.bak-*` nem `data\control-secret`.

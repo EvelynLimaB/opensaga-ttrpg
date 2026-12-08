@@ -9,7 +9,7 @@ import { scheduleCommand } from './commands/schedule';
 import { recordAccessCommand } from './commands/record-access';
 import { setSummaryChannelCommand } from './commands/set-summary-channel';
 import { dmCommand } from './commands/dm';
-import { openrecapperIssueCommand } from './commands/openrecapper-issue';
+import { opensagaIssueCommand } from './commands/opensaga-issue';
 import { pairCommand } from './commands/pair';
 
 /**
@@ -34,7 +34,7 @@ export const slashCommands = [
   recordAccessCommand.data.toJSON(),
   setSummaryChannelCommand.data.toJSON(),
   dmCommand.data.toJSON(),
-  openrecapperIssueCommand.data.toJSON(),
+  opensagaIssueCommand.data.toJSON(),
   pairCommand.data.toJSON(),
 ];
 

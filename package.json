@@ -1,11 +1,11 @@
 {
-  "name": "openrecapper",
-  "version": "1.4.0",
-  "description": "Open-source Discord bot: records voice channels, transcribes, and writes AI call summaries.",
+  "name": "opensaga",
+  "version": "1.0.0",
+  "description": "OpenSaga: TTRPG session recorder for Discord - live captions, character-labeled transcripts and campaign recaps.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/The-Yak-Collective/openrecapper.git"
+    "url": "https://github.com/EvelynLimaB/opensaga-ttrpg.git"
   },
   "main": "dist/index.js",
   "scripts": {

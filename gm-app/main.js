@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * OpenRecapper GM app — main process.
+ * OpenSaga GM app — main process.
  *
  * One window + one tray + configurable global hotkeys (accelerators per slot and
  * dm/npc/resend in config.json). Each hotkey builds an
@@ -722,7 +722,7 @@ function postWithNode(url, body, timeoutMs) {
         headers: {
           'content-type': 'application/json',
           'content-length': payload.length,
-          'user-agent': 'ocr-gm-app/0.1 (+openrecapper)',
+          'user-agent': 'ocr-gm-app/0.1 (+opensaga)',
         },
       },
       (res) => {
@@ -865,7 +865,7 @@ function createIconImage() {
 // Runtime state
 // ---------------------------------------------------------------------------
 
-const APP_ID = 'com.openrecapper.gm';
+const APP_ID = 'com.opensaga.gm';
 const state = {
   config: normalizeConfig(DEFAULT_CONFIG),
   lastLabel: '',
@@ -1100,7 +1100,7 @@ function createHudWindow() {
     fullscreenable: false,
     hasShadow: false,
     focusable: true,
-    title: 'OpenRecapper HUD',
+    title: 'OpenSaga HUD',
     icon: iconImage || undefined,
     webPreferences: {
       preload: path.join(__dirname, 'hud-preload.js'),
@@ -1647,7 +1647,7 @@ function createWindow() {
     minWidth: 360,
     minHeight: 520,
     show: false,
-    title: 'OpenRecapper GM',
+    title: 'OpenSaga GM',
     backgroundColor: '#1b1c20',
     autoHideMenuBar: true,
     alwaysOnTop: Boolean(state.config.alwaysOnTop),
@@ -1777,8 +1777,8 @@ function refreshTray() {
   if (!tray || tray.isDestroyed()) return;
   tray.setToolTip(
     isConfigured(state.config)
-      ? `OpenRecapper GM — último: ${state.lastLabel || '—'}`
-      : 'OpenRecapper GM — não configurado',
+      ? `OpenSaga GM — último: ${state.lastLabel || '—'}`
+      : 'OpenSaga GM — não configurado',
   );
   tray.setContextMenu(buildTrayMenu());
 }

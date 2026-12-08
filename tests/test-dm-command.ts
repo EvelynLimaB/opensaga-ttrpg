@@ -3,7 +3,7 @@ import os from 'os';
 import path from 'path';
 
 // Must be set before the modules (and their Config snapshot) load.
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'openrecapper-dm-'));
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'opensaga-dm-'));
 const settingsFile = path.join(tmpDir, 'dm-settings.json');
 const envDmUserId = '200000000000000099';
 process.env.DM_SETTINGS_FILE = settingsFile;

@@ -1,4 +1,4 @@
-# OpenRecapper — objetivos e estado do projeto
+# OpenSaga — objetivos e estado do projeto
 
 Documento de organização. Atualizado em 2026-12-06.
 
@@ -45,7 +45,7 @@ Bug encontrado e corrigido: o watchdog matava o `win-sshproxy.exe` no caminho de
 CLI passava a falhar com `connection refused` na chamada seguinte. Agora o job só é terminado
 quando a operação falha. Validado 3× contra uma máquina descartável (Podman 6.0.2, WSL).
 
-Evidência bruta em `D:\RPG\openrecapper-r7-evidence\`.
+Evidência bruta em `D:\RPG\opensaga-r7-evidence\`.
 
 ### Personagens — 2 commits (`ecc3f09`, `31ab0f2`)
 
@@ -69,7 +69,7 @@ Evidência bruta em `D:\RPG\openrecapper-r7-evidence\`.
   e o bot registra e ativa com o mesmo timestamp — um `add` sem `as` não pode mais
   acontecer. Requer bot 1.3.0.
 - **Canal de controle autoprovisionado**: sem `CONTROL_CHANNEL_ID`, o `/pair` cria
-  `#openrecapper-control` (privado), grava o id em `data/control-channel.json` e o
+  `#opensaga-control` (privado), grava o id em `data/control-channel.json` e o
   bridge passa a ouvi-lo sem reiniciar.
 - **Segredo autogerado**: sem `CONTROL_SECRET`, o boot gera 32 bytes hex em
   `data/control-secret` (0600); precedência env → arquivo → geração.
@@ -90,9 +90,9 @@ Evidência bruta em `D:\RPG\openrecapper-r7-evidence\`.
 | `feat/character-mode` | `ecc3f09` — diff isolado das features de personagem |
 | Bot | `1.4.0` (`package.json`); release traz a imagem em tar para `podman load` |
 | App | `1.2.0` (`gm-app/package.json`), Electron 38 |
-| Releases | `gm-app` (`OpenRecapper-GM-Setup-1.2.0.exe`) e bot `1.4.0` (imagem em tar) |
+| Releases | `gm-app` (`OpenSaga-GM-Setup-1.2.0.exe`) e bot `1.4.0` (imagem em tar) |
 | Instalação | `setup.ps1` (`-Help`, `-WhatIf`) + `SETUP.md` para operador não técnico |
-| Produção | imagem `localhost/openrecapper:<tag>`, container `openrecapper` |
+| Produção | imagem `localhost/opensaga:<tag>`, container `opensaga` |
 | Montagens | `recordings/` e `data/` (obrigatórias) |
 | Testes do bot | 137 checkmarks |
 | Testes do app | 24 aceleradores + 13 lógica + 6 assinatura |
@@ -101,7 +101,7 @@ Evidência bruta em `D:\RPG\openrecapper-r7-evidence\`.
 
 Em ordem de impacto:
 
-1. **Instalador tudo-em-um** — o NSIS já existe (`OpenRecapper-GM-Setup-1.1.0.exe`);
+1. **Instalador tudo-em-um** — o NSIS já existe (`OpenSaga-GM-Setup-1.1.0.exe`);
    falta um pacote que também leve o bot, sem depender de passos separados.
 2. **Cenas / páginas de slots** — campanhas com mais de 9 vozes.
 3. **Timeline para jogadores** — hoje só a DM troca de personagem no meio da sessão.
@@ -140,11 +140,11 @@ Em ordem de impacto:
 Ver `README.md` (bot) e `gm-app/README.md` (app). Deploy típico:
 
 ```
-podman build -t localhost/openrecapper:<tag> .
-podman rm -f openrecapper
-podman run -d --name openrecapper --restart unless-stopped \
-  -v D:\RPG\openrecapper\recordings:/app/recordings \
-  -v D:\RPG\openrecapper\data:/app/data \
-  --env-file D:\RPG\openrecapper\.env \
-  localhost/openrecapper:<tag>
+podman build -t localhost/opensaga:<tag> .
+podman rm -f opensaga
+podman run -d --name opensaga --restart unless-stopped \
+  -v D:\RPG\opensaga\recordings:/app/recordings \
+  -v D:\RPG\opensaga\data:/app/data \
+  --env-file D:\RPG\opensaga\.env \
+  localhost/opensaga:<tag>
 ```

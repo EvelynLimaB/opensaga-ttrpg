@@ -1,6 +1,6 @@
-# OpenRecapper repo guidance
+# OpenSaga repo guidance
 
-This checkout may contain both the public OpenRecapper repository and legacy/private deployment history. Be explicit about which branch base you use.
+This checkout may contain both the public OpenSaga repository and legacy/private deployment history. Be explicit about which branch base you use.
 
 ## Remotes
 
@@ -14,8 +14,8 @@ This checkout may contain both the public OpenRecapper repository and legacy/pri
   git fetch origin
   git switch -c <feature-branch> origin/main
   ```
-- For deployed YC bot hotfixes only, branch from `deploy/openrecapper-yc`, and make the branch name clearly deployment-scoped, e.g. `yc/<name>`.
-- Do not create public feature branches from `deploy/openrecapper-yc`.
+- For deployed YC bot hotfixes only, branch from `deploy/opensaga-yc`, and make the branch name clearly deployment-scoped, e.g. `yc/<name>`.
+- Do not create public feature branches from `deploy/opensaga-yc`.
 - Before pushing, verify the base with:
   ```bash
   git branch -vv

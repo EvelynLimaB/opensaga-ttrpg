@@ -43,9 +43,9 @@ import {
 export const PAIR_CODE_PREFIX = 'ocrpair:';
 export const PAIR_CODE_VERSION = 1;
 export const MAX_PAIR_SLOTS = 9;
-export const PAIR_WEBHOOK_NAME = 'OpenRecapper GM App';
+export const PAIR_WEBHOOK_NAME = 'OpenSaga GM App';
 /** Name of the private channel `/pair` creates when none is configured. */
-export const CONTROL_CHANNEL_NAME = 'openrecapper-control';
+export const CONTROL_CHANNEL_NAME = 'opensaga-control';
 
 export interface PairSlot {
   slot: number;
@@ -172,7 +172,7 @@ async function resolveGuild(
 }
 
 /**
- * Create `#openrecapper-control`: private to @everyone, readable by the bot
+ * Create `#opensaga-control`: private to @everyone, readable by the bot
  * (which also needs Manage Webhooks for the setup webhook) and by whoever ran
  * `/pair`.
  */
@@ -206,9 +206,9 @@ async function provisionControlChannel(
     const channel = await guild.channels.create({
       name: CONTROL_CHANNEL_NAME,
       type: ChannelType.GuildText,
-      topic: 'OpenRecapper control bridge. Keep this channel private.',
+      topic: 'OpenSaga control bridge. Keep this channel private.',
       reason:
-        'OpenRecapper /pair: private control channel for the GM desktop app',
+        'OpenSaga /pair: private control channel for the GM desktop app',
       permissionOverwrites: [
         {
           id: guild.roles.everyone.id,
@@ -414,7 +414,7 @@ export const pairCommand = {
     const code = buildPairCode(payload);
 
     const lines: string[] = [
-      '**OpenRecapper GM app setup code**',
+      '**OpenSaga GM app setup code**',
       '',
       ...notes,
       '1. Open the desktop app and choose **Import**.',

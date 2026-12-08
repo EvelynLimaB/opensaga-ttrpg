@@ -1,4 +1,4 @@
-# OpenRecapper GM — desenho alvo
+# OpenSaga GM — desenho alvo
 
 Este documento descreve para onde o app do GM deve ir, o que já existe hoje e o
 que ainda falta. Ele parte da análise do estado atual (uma janela de configuração
@@ -127,7 +127,7 @@ contra um bot antigo não cria NPC.
 - Ícone gerado pelo próprio app (`buildIconPng` já existe no main).
 - Atualização manual: baixar e rodar; sem auto-update no primeiro ciclo.
 
-O alvo **NSIS já existe**: as releases trazem `OpenRecapper-GM-Setup-<versão>.exe`
+O alvo **NSIS já existe**: as releases trazem `OpenSaga-GM-Setup-<versão>.exe`
 (até 1.1.0). O que falta é o **instalador tudo-em-um**, que também leve o bot e
 não dependa de um pacote separado.
 

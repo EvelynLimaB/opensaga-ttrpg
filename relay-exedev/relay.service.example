@@ -8,7 +8,7 @@
 
 # /etc/systemd/system/relay.service
 [Unit]
-Description=OpenRecapper Relay (LLM gateway bridge)
+Description=OpenSaga Relay (LLM gateway bridge)
 After=network.target
 
 [Service]

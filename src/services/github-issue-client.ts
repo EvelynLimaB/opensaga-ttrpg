@@ -6,7 +6,7 @@ import { Config } from '../config';
  * "Issues: write" on the single target repo (Config.GITHUB_OWNER/GITHUB_REPO).
  *
  * The feature self-disables when any of token/owner/repo are unset; the
- * /openrecapper-issue command checks isConfigured() first.
+ * /opensaga-issue command checks isConfigured() first.
  */
 export interface CreatedIssue {
   url: string;
@@ -47,7 +47,7 @@ export class GithubIssueClient {
             'Content-Type': 'application/json',
             'X-GitHub-Api-Version': '2022-11-28',
             // GitHub rejects requests without a User-Agent.
-            'User-Agent': Config.BOT_NAME || 'OpenRecapper',
+            'User-Agent': Config.BOT_NAME || 'OpenSaga',
           },
           body: JSON.stringify(payload),
           signal: controller.signal,

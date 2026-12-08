@@ -1,6 +1,6 @@
 # Session lock: manual recovery
 
-OpenRecapper takes an exclusive lock per session directory at
+OpenSaga takes an exclusive lock per session directory at
 `<sessionDir>/.lock`. Generation and R2 upload both run under it.
 
 The lock is **fail-closed**: a pre-existing `.lock` is never removed or renamed
@@ -22,7 +22,7 @@ Uploads and re-generation of that session stop until the lock is cleared.
 ## Procedure
 
 1. **Stop the service** that runs the bot (container or systemd unit) and
-   confirm no OpenRecapper process can start in parallel — including the
+   confirm no OpenSaga process can start in parallel — including the
    watchdog task, if it is enabled.
 2. **Preserve the evidence.** Copy `.lock/owner.json` to a safe place and record
    session path, token, PID, hostname, `startedAt`, `heartbeatAt` and reason.

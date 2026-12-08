@@ -1,4 +1,4 @@
-// OpenRecapper relay service.
+// OpenSaga relay service.
 // Bridges the bot's /summarize (and later /email) calls to the exe.dev LLM Gateway.
 // Runs on 127.0.0.1 only; auth via X-Relay-Token shared secret.
 import http from 'node:http';

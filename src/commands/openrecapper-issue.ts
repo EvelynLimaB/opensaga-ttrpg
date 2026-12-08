@@ -35,9 +35,9 @@ function parseRecipients(raw: string): string[] {
   return raw.split(',').map((s) => s.trim()).filter(Boolean);
 }
 
-export const openrecapperIssueCommand = {
+export const opensagaIssueCommand = {
   data: new SlashCommandBuilder()
-    .setName('openrecapper-issue')
+    .setName('opensaga-issue')
     .setDescription('Describe a bug, feature, or idea — it gets filed as a GitHub issue (posted publicly here)')
     .addStringOption((option) =>
       option
@@ -99,7 +99,7 @@ export const openrecapperIssueCommand = {
         labels: [TYPE_LABELS[draft.type]],
       }));
     } catch (error) {
-      console.error('[Command:/openrecapper-issue] Failed to create issue:', error);
+      console.error('[Command:/opensaga-issue] Failed to create issue:', error);
       await interaction.editReply('❌ Failed to file the issue. Check the bot logs for details.');
       return;
     }
@@ -149,7 +149,7 @@ export const openrecapperIssueCommand = {
         await interaction.editReply({ content, embeds: [embed] });
       }
     } catch (error) {
-      console.error('[Command:/openrecapper-issue] Issue created but failed to post public reply:', error);
+      console.error('[Command:/opensaga-issue] Issue created but failed to post public reply:', error);
       await interaction.editReply({
         content: `✅ Filed issue #${number} — ${url}\n(couldn't post publicly in this channel)`,
         embeds: [embed],
@@ -192,7 +192,7 @@ export const openrecapperIssueCommand = {
         await RelayClient.email(to, subject, emailBody);
       } catch (err) {
         anyFailed = true;
-        console.error(`[Command:/openrecapper-issue] Failed to email ${to}:`, err);
+        console.error(`[Command:/opensaga-issue] Failed to email ${to}:`, err);
       }
     }
     return anyFailed ? '⚠️ Issue created, but at least one email notification failed.' : '';

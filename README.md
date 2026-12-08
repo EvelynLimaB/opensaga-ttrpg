@@ -1,4 +1,4 @@
-# OpenRecapper
+# OpenSaga
 
 An open-source Discord bot that **records voice channels**, produces
 **speaker-labeled transcripts**, and writes a structured **AI call summary** —
@@ -8,7 +8,7 @@ optionally emails it to your group.
 > **Self-hosted.** There is no shared/hosted instance, and **no “Add to
 > Discord” invite link** — by design. You run your own bot with your own Discord
 > application, Deepgram account, and (optional) storage and summarization
-> services. Installing OpenRecapper means creating your own Discord app and
+> services. Installing OpenSaga means creating your own Discord app and
 > inviting *that* (see [Setup](#setup) and [DISCORD_SETUP.md](DISCORD_SETUP.md)),
 > not clicking an invite to someone else's bot.
 
@@ -26,7 +26,7 @@ optionally emails it to your group.
 - **`/status`** — Show active recording sessions.
 - **`/set-summary-channel`** — Choose which text channel session summaries are posted in (`set`/`clear`/`show`); defaults to the channel where `/record` ran.
 - **`/dm`** — Choose which user is the DM/Narrator for **this server** (`set`/`show`/`clear`, Manage Server). The per-guild choice wins; `CHARACTER_DM_USER_IDS` stays as the fallback for servers that never set one.
-- **`/openrecapper-issue`** — Describe a bug, feature, or idea and have it filed as a GitHub issue.
+- **`/opensaga-issue`** — Describe a bug, feature, or idea and have it filed as a GitHub issue.
 - **`/pair`** — Generate a one-time setup code for the [GM desktop app](#gm-desktop-app). It also provisions the private control channel and the shared secret when they are not configured.
 - **Real-time transcription** — Live transcript streamed to a text channel as people talk.
 - **Batch transcription** — High-quality Deepgram Nova-3 transcription with speaker diarization on stop.
@@ -101,8 +101,8 @@ host but **outbound HTTPS**: no open ports, no port forwarding, no VPN.
 
 1. **Clone and install**
    ```bash
-   git clone https://github.com/The-Yak-Collective/openrecapper.git
-   cd openrecapper
+   git clone https://github.com/EvelynLimaB/opensaga-ttrpg-ttrpg.git
+   cd opensaga
    npm install
    ```
 
@@ -139,7 +139,7 @@ host but **outbound HTTPS**: no open ports, no port forwarding, no VPN.
    **Control bridge for the GM app** *(optional)*: the bot needs a **private**
    text channel for the signed hotkey messages, and `/pair` can create it for
    you. Run `/pair` with **Manage Channels**; when `CONTROL_CHANNEL_ID` is not
-   set, the bot creates `#openrecapper-control` (private: `@everyone` cannot see
+   set, the bot creates `#opensaga-control` (private: `@everyone` cannot see
    it, while the bot and whoever ran `/pair` can), stores its id in
    `data/control-channel.json`, and the bridge listens to it on the next message
    — no restart. The bot needs **View Channel** + **Manage Messages** there (it
@@ -170,7 +170,7 @@ host but **outbound HTTPS**: no open ports, no port forwarding, no VPN.
    If you only have the container (no Node or `tsx` on the host), register from
    inside it instead — the process exits before contacting the gateway:
    ```bash
-   podman run --rm --env-file .env localhost/openrecapper:1.4.0 node dist/index.js --register
+   podman run --rm --env-file .env localhost/opensaga:1.4.0 node dist/index.js --register
    ```
    `npm run register` and `--register` run the same `registerCommands()` code.
 
@@ -188,7 +188,7 @@ host but **outbound HTTPS**: no open ports, no port forwarding, no VPN.
 create the Discord application, invite the bot, run the installer, `/record`,
 `/pair`, install the GM app and test it — with what to expect and what to do at
 each failure. On Windows with Podman, [`setup.ps1`](setup.ps1) automates it: it
-checks `podman`, loads `openrecapper-image.tar`, asks for the bot token,
+checks `podman`, loads `opensaga-image.tar`, asks for the bot token,
 Application ID and Deepgram key **without echoing them**, writes `.env` from
 `.env.example` (never overwriting without a `.env.bak-<timestamp>` backup),
 creates `data/` and `recordings/`, starts the container with both binds and
@@ -199,17 +199,17 @@ and prints the next steps. Use `setup.ps1 -Help` for usage or
 ## Releases
 
 Two kinds of release are published — currently at
-<https://github.com/EvelynLimaB/openrecapper/releases> (`v1.4.0` for the bot,
+<https://github.com/EvelynLimaB/opensaga-ttrpg/releases> (`v1.4.0` for the bot,
 `v1.2.0-gm-app` for the app), pending promotion to this repository's releases:
 
-- **`gm-app`** — the GM desktop app installer, `OpenRecapper-GM-Setup-<version>.exe`
+- **`gm-app`** — the GM desktop app installer, `OpenSaga-GM-Setup-<version>.exe`
   (current **1.2.0**).
 - **Bot image** — from **1.3.0** on, the bot release ships the container image as
   a tar for machines without a build toolchain:
   ```bash
-  podman load -i openrecapper-image.tar
+  podman load -i opensaga-image.tar
   ```
-  The same release also carries `openrecapper-setup.zip` (`setup.ps1` +
+  The same release also carries `opensaga-setup.zip` (`setup.ps1` +
   `.env.example`), so an operator downloads the installer and the image from one
   page. Building from the [`Dockerfile`](Dockerfile) still works as before.
 
@@ -305,10 +305,10 @@ applicable laws. Be aware that:
 
 ## Deployment
 
-OpenRecapper is a standard Node.js app and runs anywhere Node 22 does. Common
+OpenSaga is a standard Node.js app and runs anywhere Node 22 does. Common
 options:
 
-- **[exe.dev](https://exe.dev/i/rlTIGN3KYBROR72) VM (recommended):** OpenRecapper is developed and
+- **[exe.dev](https://exe.dev/i/rlTIGN3KYBROR72) VM (recommended):** OpenSaga is developed and
   run on an exe.dev VM and it's a great fit — a persistent Node 22 box with
   systemd, SSH, and an HTTPS proxy, so you can `npm run build`, drop in a systemd
   unit, and leave the bot running 24/7. This is what the maintainers use.
@@ -338,7 +338,7 @@ src/
 ├── register-mode.ts                  # `--register` detection for container-only installs
 ├── commands/                         # /record /record-access /stop /status /schedule
 │                                     #   /test-schedule /set-summary-channel /dm /pair
-│                                     #   /openrecapper-issue /grapevine
+│                                     #   /opensaga-issue /grapevine
 ├── workers/
 │   └── voice-worker.ts               # Voice channel recorder (per-user streams)
 └── services/
@@ -358,7 +358,7 @@ src/
     ├── summary-channel-store.ts      # Per-guild override for where summaries are posted
     ├── summary-service.ts            # AI session summary
     ├── relay-client.ts               # Relay client (LLM summary + email)
-    ├── issue-draft-service.ts        # Turns /openrecapper-issue text into an issue draft (via relay)
+    ├── issue-draft-service.ts        # Turns /opensaga-issue text into an issue draft (via relay)
     ├── github-issue-client.ts        # Files GitHub issues via a fine-grained PAT
     ├── health-check.ts               # Startup Deepgram/relay health probes
     ├── grapevine-service.ts          # Cross-server reaction forwarding

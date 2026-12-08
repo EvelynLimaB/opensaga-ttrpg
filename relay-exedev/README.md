@@ -1,6 +1,6 @@
 # relay-exedev
 
-A small companion HTTP service that bridges the OpenRecapper bot's
+A small companion HTTP service that bridges the OpenSaga bot's
 `/summarize` and `/email` calls to **exe.dev's** LLM and email gateways. It
 lets the bot produce AI summaries and send email without the bot (or its
 operator) holding any third-party LLM or email API keys — the relay talks to

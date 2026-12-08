@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to OpenRecapper are documented here.
+All notable changes to OpenSaga are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -51,7 +51,7 @@ que antes exigia edição manual de `.env` e passos fora do Discord.
   `registerCommands()` (`src/register-commands.ts`), sem efeitos colaterais ao
   ser importada; `npm run register` continua funcionando.
 - **Autoprovisionamento do canal de controle** — sem `CONTROL_CHANNEL_ID`, o
-  `/pair` cria `#openrecapper-control` (privado: `@everyone` sem **View
+  `/pair` cria `#opensaga-control` (privado: `@everyone` sem **View
   Channel**, bot e quem rodou o comando com acesso), grava o id em
   `data/control-channel.json` e segue. Exige **Manage Channels**; sem a permissão
   o `/pair` explica o que fazer e o caminho antigo (definir a variável) continua
@@ -61,7 +61,7 @@ que antes exigia edição manual de `.env` e passos fora do Discord.
   loga apenas "control secret gerado em data/control-secret". Boots seguintes
   reutilizam o mesmo valor, então o app continua pareado.
 - **`setup.ps1`** — instalador para Windows/Podman: verifica o podman, carrega
-  `openrecapper-image.tar`, pergunta token/Application ID/chave Deepgram **sem
+  `opensaga-image.tar`, pergunta token/Application ID/chave Deepgram **sem
   eco**, cria `.env` a partir de `.env.example` (nunca sobrescreve sem backup
   `.env.bak-<timestamp>`), cria `data/` e `recordings/`, sobe o container com os
   dois binds e `--restart unless-stopped`, roda o `--register` dentro do
