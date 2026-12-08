@@ -9,11 +9,12 @@ Built for the table, not the meeting room. Two people matter here: the GM, who
 needs a record of what happened, and the player who misses a line because the
 table talked over each other.
 
-> **Status: 1.0.0, early.** This is a fork of
-> [OpenRecapper](https://github.com/The-Yak-Collective/openrecapper) (MIT) being
-> reshaped for TTRPG. The recorder and the labeling are mature; the recap schema
-> and the removal of inherited meeting features are in progress. See
-> [`CREDITS.md`](CREDITS.md).
+> **Status: 1.0.0, early.** A fork of
+> [OpenRecapper](https://github.com/The-Yak-Collective/openrecapper) (MIT),
+> reshaped for TTRPG. Recorder, character labeling, campaign recap and the
+> local-STT switch are in place; the meeting-only features are gone.
+> **Not yet verified against a real whisper server** — the local transcription
+> path is covered by unit tests only. See [`CREDITS.md`](CREDITS.md).
 
 ---
 

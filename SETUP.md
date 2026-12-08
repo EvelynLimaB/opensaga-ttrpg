@@ -217,6 +217,41 @@ provedor exigir chave (OpenAI, Groq).
 > `http://host.docker.internal:8000/v1` (Docker). O `127.0.0.1` do exemplo acima
 > vale quando o bot roda direto com Node, sem container.
 
+### Como verificar o STT local (para quem for testar)
+
+O modo `local` ainda **não foi testado contra um servidor real** — só contra
+testes automatizados. Qualquer servidor que exponha
+`POST /v1/audio/transcriptions` com `verbose_json` serve; dois caminhos comuns:
+
+- `faster-whisper-server` (container, CPU ou GPU);
+- `whisper.cpp` no modo `server`.
+
+1. Suba o servidor e confirme que ele responde:
+
+   ```bash
+   curl -s -X POST http://127.0.0.1:8000/v1/audio/transcriptions \
+     -F file=@teste.wav -F model=whisper-1 -F response_format=verbose_json
+   ```
+
+   Se vier JSON com `segments`, o endpoint está pronto.
+
+2. No `.env`, use `STT_BATCH_PROVIDER=local` e aponte `WHISPER_BASE_URL` para o
+   endereço certo (veja a nota do container acima).
+
+3. Faça uma gravação curta: `/record` num canal de voz, fale por um minuto,
+   `/stop`. Confira em `recordings\<sessão>\`:
+
+   - `transcript.srt` existe e tem falas;
+   - os rótulos `[Personagem]` batem com os atalhos do app;
+   - os tempos do SRT crescem coerentes com a sessão.
+
+4. O que vale medir e reportar: tempo por bloco de 5 minutos, qualidade em nomes
+   próprios em pt-BR, e se o offset dos segmentos fecha com a timeline (um erro
+   de deslocamento aparece como falas atribuídas ao personagem errado).
+
+Se algo falhar, o log do bot mostra `[Transcription]` com o provider usado e o
+erro do servidor — é o que colar numa issue.
+
 ## Parte 3 - Primeiro uso no Discord
 
 1. Crie dois canais de **texto** no servidor: clique no **+** ao lado de uma
