@@ -9,6 +9,7 @@ import { recordAccessCommand } from './commands/record-access';
 import { setSummaryChannelCommand } from './commands/set-summary-channel';
 import { dmCommand } from './commands/dm';
 import { pairCommand } from './commands/pair';
+import { recapCommand } from './commands/recap';
 import { WorkerManager } from './services/worker-manager';
 import { RecorderPool } from './services/recorder-pool';
 import { CharacterModeService } from './services/character-mode-service';
@@ -75,6 +76,7 @@ function boot(): void {
   commands.set(setSummaryChannelCommand.data.name, setSummaryChannelCommand);
   commands.set(dmCommand.data.name, dmCommand);
   commands.set(pairCommand.data.name, pairCommand);
+  commands.set(recapCommand.data.name, recapCommand);
 
   setClient(client);
 

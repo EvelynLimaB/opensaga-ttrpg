@@ -9,6 +9,7 @@ import { recordAccessCommand } from './commands/record-access';
 import { setSummaryChannelCommand } from './commands/set-summary-channel';
 import { dmCommand } from './commands/dm';
 import { pairCommand } from './commands/pair';
+import { recapCommand } from './commands/recap';
 
 /**
  * Slash command registration.
@@ -32,6 +33,7 @@ export const slashCommands = [
   setSummaryChannelCommand.data.toJSON(),
   dmCommand.data.toJSON(),
   pairCommand.data.toJSON(),
+  recapCommand.data.toJSON(),
 ];
 
 export interface RegisterCommandsResult {

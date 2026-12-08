@@ -63,7 +63,7 @@ export class RelayClient {
     const data = await this.post('/summarize', {
       system,
       prompt,
-      model: Config.SUMMARY_MODEL || undefined,
+      model: Config.RECAP_MODEL || undefined,
       maxTokens,
     }, 120_000);
     return { text: (data.text || '').trim(), truncated: data.truncated === true };

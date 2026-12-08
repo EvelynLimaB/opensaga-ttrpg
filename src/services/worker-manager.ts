@@ -1,6 +1,7 @@
 import { VoiceWorker, StopResult } from '../workers/voice-worker';
 import { TranscriptionService } from './transcription-service';
-import { SummaryService } from './summary-service';
+import { RecapService } from './recap-service';
+import { buildRecapShort, chunkDiscordText } from './recap-format';
 import { LiveTranscriptionService } from './live-transcription-service';
 import { CharacterModeService, CharacterTimelineEntry, SpeakerPresentation } from './character-mode-service';
 import { RecorderPool, RecorderLease, NoRecorderAvailableError } from './recorder-pool';
@@ -79,16 +80,16 @@ interface DeliveryArtifacts {
   srtPath?: string;
   txtPath?: string;
   metadataPath?: string;
-  summaryPath?: string;
+  recapPath?: string;
   transcriptText: string;
   transcriptSrt: string;
-  summaryText: string | null;
-  summaryTruncated: boolean;
+  recapText: string | null;
+  recapTruncated: boolean;
   speakerNames: Map<string, string>;
   speakerCount: number;
   transcriptionFailed: boolean;
   transcriptionError?: string;
-  relayWarning: string;
+  recapWarning: string;
 }
 
 /**
@@ -610,10 +611,10 @@ export class WorkerManager {
     let txtPath: string | undefined;
     let srtPath: string | undefined;
     let metadataPath: string | undefined;
-    let summaryPath: string | undefined;
-    let summaryText: string | null = null;
-    let summaryTruncated = false;
-    let relayWarning = '';
+    let recapPath: string | undefined;
+    let recapText: string | null = null;
+    let recapTruncated = false;
+    let recapWarning = '';
 
     if (transcript.ok) {
       transcriptText = transcript.text;
@@ -630,6 +631,7 @@ export class WorkerManager {
       fs.writeFileSync(metadataPath, JSON.stringify({
         guildId: session.guildId,
         channelId: session.channelId,
+        callName: session.callName,
         requesterId: session.requesterId,
         startedAt: new Date(session.startedAt).toISOString(),
         stoppedAt: new Date(session.stoppedAt ?? Date.now()).toISOString(),
@@ -649,21 +651,24 @@ export class WorkerManager {
       }, null, 2));
       console.log(`[WorkerManager] Transcripts saved to ${sessionDir}`);
 
-      summaryPath = path.join(sessionDir, 'summary.md');
-      try {
-        const participants = Array.from(presentationUsers.values());
-        const generated = await SummaryService.summarize(rosterHeader + transcriptText, participants);
-        if (generated) {
-          const summaryDoc = `# ${session.callName} — Session Notes\n\n` +
-            `${rosterHeader}${generated.text}\n`;
-          summaryText = summaryDoc;
-          summaryTruncated = generated.truncated;
-          fs.writeFileSync(summaryPath, summaryDoc);
-          console.log(`[WorkerManager] Summary saved to ${summaryPath}`);
+      // Campaign ata. Optional: a provider failure is a warning, never fatal —
+      // the audio and the transcript are already valid.
+      if (RecapService.isConfigured()) {
+        try {
+          const generated = await RecapService.generate({
+            campaign: session.callName,
+            srt: transcriptSrt,
+            participants: Array.from(presentationUsers.values()),
+          });
+          recapText = generated.markdown;
+          recapTruncated = generated.truncated;
+          recapPath = path.join(sessionDir, 'recap.md');
+          fs.writeFileSync(recapPath, recapText);
+          console.log(`[WorkerManager] Recap saved to ${recapPath}`);
+        } catch (err) {
+          recapWarning = '⚠️ Campaign recap failed; transcript and audio are still available.';
+          console.error('[WorkerManager] Recap generation failed:', err);
         }
-      } catch (err) {
-        relayWarning = '⚠️ AI summary failed; transcript and audio are still available.';
-        console.error('[WorkerManager] Summary generation failed:', err);
       }
     } else {
       transcriptionFailed = true;
@@ -690,6 +695,7 @@ export class WorkerManager {
       fs.writeFileSync(metadataPath, JSON.stringify({
         guildId: session.guildId,
         channelId: session.channelId,
+        callName: session.callName,
         requesterId: session.requesterId,
         startedAt: new Date(session.startedAt).toISOString(),
         stoppedAt: new Date(session.stoppedAt ?? Date.now()).toISOString(),
@@ -720,16 +726,16 @@ export class WorkerManager {
       srtPath,
       txtPath,
       metadataPath,
-      summaryPath,
+      recapPath,
       transcriptText,
       transcriptSrt,
-      summaryText,
-      summaryTruncated,
+      recapText,
+      recapTruncated,
       speakerNames,
       speakerCount,
       transcriptionFailed,
       transcriptionError,
-      relayWarning,
+      recapWarning,
     };
   }
 
@@ -919,7 +925,7 @@ export class WorkerManager {
     const secs = durationSec % 60;
     const warnings = [
       artifacts.audioWarning,
-      artifacts.relayWarning,
+      artifacts.recapWarning,
     ].filter(Boolean);
 
     if (artifacts.transcriptionFailed) {
@@ -935,7 +941,7 @@ export class WorkerManager {
         { attachment: Buffer.from(artifacts.transcriptText), name: 'transcript.txt' },
         { attachment: Buffer.from(artifacts.transcriptSrt), name: 'transcript.srt' },
       );
-      if (artifacts.summaryText) textAttachments.unshift({ attachment: Buffer.from(artifacts.summaryText), name: 'summary.md' });
+      if (artifacts.recapText) textAttachments.unshift({ attachment: Buffer.from(artifacts.recapText), name: 'recap.md' });
     }
 
     // Discord's per-request upload limit for non-boosted guilds is ~10MB, so
@@ -1048,29 +1054,29 @@ export class WorkerManager {
       }
     }
 
-    // 3) Summary body as chunked follow-up messages.
-    if (artifacts.summaryText) {
-      const chunks = WorkerManager.chunkText(artifacts.summaryText);
+    // 3) Recap digest as chunked follow-up messages. The full ata rides along
+    //    as recap.md above; this is just the readable short version.
+    if (artifacts.recapText) {
+      const chunks = chunkDiscordText(buildRecapShort(artifacts.recapText));
       for (let i = 0; i < chunks.length; i++) {
         const suffix = chunks.length > 1 ? `\n\n*(${i + 1}/${chunks.length})*` : '';
         try {
           await target.send({ content: chunks[i] + suffix });
         } catch (err) {
-          console.error(`[WorkerManager] Failed to post summary chunk ${i + 1}/${chunks.length}:`, err);
+          console.error(`[WorkerManager] Failed to post recap chunk ${i + 1}/${chunks.length}:`, err);
         }
       }
 
-      // 4) If the model hit the hard token cap, the summary above is cut off —
-      //    tell readers where the full transcript is so they can summarize it
-      //    with their own LLM.
-      if (artifacts.summaryTruncated) {
+      // 4) The model hit its hard output cap, so recap.md itself may be cut
+      //    off — point readers at the transcript and /recap.
+      if (artifacts.recapTruncated) {
         try {
           await target.send({
-            content: '⚠️ The AI summary above hit its length limit and is cut off at the end. ' +
-              'For complete notes, download `transcript.txt` (attached above) and generate a summary with your own LLM.',
+            content: '⚠️ The campaign recap hit its length limit and may be cut off at the end. ' +
+              'Use `/recap` to regenerate it after switching to a model with a larger output limit.',
           });
         } catch (err) {
-          console.error('[WorkerManager] Failed to post summary-truncated notice:', err);
+          console.error('[WorkerManager] Failed to post recap-truncated notice:', err);
         }
       }
     }
@@ -1088,46 +1094,6 @@ export class WorkerManager {
    * Audio format: 48kHz, 16-bit signed LE, stereo (4 bytes per sample frame).
    * Processing is done in chunks to keep memory usage bounded.
    */
-  /**
-   * Split text into chunks that each fit within Discord's message limit.
-   * Prefers to break on paragraph (blank line) then line boundaries to keep
-   * Markdown readable; hard-splits only as a last resort for very long lines.
-   */
-  private static chunkText(text: string, limit = 1900): string[] {
-    const chunks: string[] = [];
-    let current = '';
-
-    const pushCurrent = () => {
-      if (current.trim().length > 0) chunks.push(current.replace(/\n+$/, ''));
-      current = '';
-    };
-
-    for (const para of text.split('\n\n')) {
-      const block = para + '\n\n';
-      if (block.length > limit) {
-        // Paragraph itself too big: fall back to line-by-line.
-        pushCurrent();
-        for (const line of para.split('\n')) {
-          let ln = line;
-          while (ln.length > limit) {
-            // Last resort: hard-split an over-long single line.
-            pushCurrent();
-            chunks.push(ln.slice(0, limit));
-            ln = ln.slice(limit);
-          }
-          if (current.length + ln.length + 1 > limit) pushCurrent();
-          current += ln + '\n';
-        }
-        current += '\n';
-        continue;
-      }
-      if (current.length + block.length > limit) pushCurrent();
-      current += block;
-    }
-    pushCurrent();
-    return chunks.length ? chunks : [''];
-  }
-
   private async mixdownPcmFiles(
     files: string[],
     userStartTimes: Map<string, number>,

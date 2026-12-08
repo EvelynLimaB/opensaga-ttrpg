@@ -63,16 +63,29 @@ export const Config = {
   RECORDINGS_DIR: process.env.RECORDINGS_DIR || path.join(__dirname, '..', 'recordings'),
   // User to DM when a startup health check fails (optional).
   ALERT_DISCORD_USER_ID: process.env.ALERT_DISCORD_USER_ID || '',
-  // AI summary is routed through a small companion "relay" HTTP service
-  // that bridges to an LLM provider. Summarization is skipped gracefully if
-  // RELAY_TOKEN is unset, so the bot still records and transcribes without a
-  // relay configured. See README for the expected relay API.
+  // Campaign recap ("ata") provider: off | relay | openai.
+  //  - relay: the companion HTTP service below (X-Relay-Token header);
+  //  - openai: any OpenAI-compatible endpoint (Ollama, LM Studio, Groq,
+  //    OpenRouter, Gemini, OpenAI). `off` (default) disables the ata entirely.
+  RECAP_PROVIDER: (process.env.RECAP_PROVIDER || 'off').trim().toLowerCase(),
+  // Base URL for the openai-compatible provider. The bot posts to
+  // `{RECAP_BASE_URL}/chat/completions`; the default is a local Ollama.
+  RECAP_BASE_URL: process.env.RECAP_BASE_URL || 'http://localhost:11434/v1',
+  // Model name for the openai-compatible provider. Empty => provider disabled.
+  RECAP_MODEL: process.env.RECAP_MODEL || '',
+  // Bearer key for hosted OpenAI-compatible providers. Empty => no auth header
+  // (local Ollama/LM Studio). Never logged.
+  RECAP_API_KEY: process.env.RECAP_API_KEY || '',
+  // Language of the ata's prose (headings stay fixed).
+  RECAP_LANGUAGE: process.env.RECAP_LANGUAGE || 'pt-BR',
+  // Max characters per map/reduce input; larger transcripts are chunked.
+  RECAP_MAX_CHARS: parseInt(process.env.RECAP_MAX_CHARS || '12000', 10),
+  // Per-request timeout for the recap provider.
+  RECAP_TIMEOUT_MS: parseInt(process.env.RECAP_TIMEOUT_MS || '120000', 10),
+  // Relay service used by the `relay` recap provider. If RELAY_TOKEN is unset
+  // the bot still records and transcribes; the ata is simply skipped.
   RELAY_URL: process.env.RELAY_URL || 'http://127.0.0.1:8787',
   RELAY_TOKEN: process.env.RELAY_TOKEN || '',
-  // Gateway model used for summaries (cost-optimal default). Empty => relay default.
-  SUMMARY_MODEL: process.env.SUMMARY_MODEL || '',
-  // What the group reads/discusses — tunes the summary template wording.
-  SUMMARY_GROUP_NAME: process.env.SUMMARY_GROUP_NAME || 'study group',
   // Number of days to keep raw audio files (.pcm, .wav) before auto-cleanup.
   // Set to 0 (default) to disable deletion entirely. Use a positive value only
   // after configuring and verifying an independent backup/archive policy.

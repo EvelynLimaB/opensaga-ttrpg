@@ -55,7 +55,9 @@ view.
    diarization.
 4. The final transcript labels each utterance with the character active at its
    start, using a timeline fed by the GM app or the live panel.
-5. Optionally, a relay service turns the transcript into a recap.
+5. Optionally, a recap provider turns the transcript into a campaign recap —
+   your own relay, or any OpenAI-compatible endpoint (Ollama and LM Studio run
+   locally for free; Groq, Gemini, OpenRouter and OpenAI are online).
 
 The GM app talks to the bot by POSTing **HMAC-signed** commands to a webhook in a
 private channel — no gateway round-trip, nothing listening for inbound
@@ -87,6 +89,7 @@ it was *applied*.
 | `/dm` | choose the DM/Narrator for this server |
 | `/record-access` | grant `/record` to non-admins |
 | `/set-summary-channel` | where session results are posted |
+| `/recap [instrução]` | regenerate the campaign recap of the latest session |
 
 Inherited and optional: `/schedule` (standing weekly session) and
 `/test-schedule`.
