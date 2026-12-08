@@ -2,13 +2,12 @@ import { Config } from '../config';
 
 /**
  * Client for the optional "relay" HTTP service at Config.RELAY_URL. The relay
- * bridges to an LLM provider (for summaries) and an email gateway, so this bot
- * needs no third-party LLM/email API keys directly. If RELAY_TOKEN is unset the
- * bot still records and transcribes; summaries + email are simply skipped.
+ * bridges to an LLM provider for summaries, so this bot needs no third-party
+ * LLM API keys directly. If RELAY_TOKEN is unset the bot still records and
+ * transcribes; summaries are simply skipped.
  *
  * Expected relay API (you provide the implementation):
  *   POST /summarize { system, prompt, model?, maxTokens } -> { text, truncated? }
- *   POST /email     { to, subject, body }                 -> 200 OK
  * Both authenticated with the `X-Relay-Token` header.
  */
 export class RelayClient {
@@ -70,8 +69,4 @@ export class RelayClient {
     return { text: (data.text || '').trim(), truncated: data.truncated === true };
   }
 
-  /** Send a plain-text email via the relay's email gateway. */
-  static async email(to: string, subject: string, body: string): Promise<void> {
-    await this.post('/email', { to, subject, body }, 30_000);
-  }
 }

@@ -4,12 +4,10 @@ import { recordCommand } from './commands/record';
 import { stopCommand } from './commands/stop';
 import { statusCommand } from './commands/status';
 import { testScheduleCommand } from './commands/test-schedule';
-import { grapevineCommand } from './commands/grapevine';
 import { scheduleCommand } from './commands/schedule';
 import { recordAccessCommand } from './commands/record-access';
 import { setSummaryChannelCommand } from './commands/set-summary-channel';
 import { dmCommand } from './commands/dm';
-import { opensagaIssueCommand } from './commands/opensaga-issue';
 import { pairCommand } from './commands/pair';
 
 /**
@@ -29,12 +27,10 @@ export const slashCommands = [
   stopCommand.data.toJSON(),
   statusCommand.data.toJSON(),
   testScheduleCommand.data.toJSON(),
-  grapevineCommand.data.toJSON(),
   scheduleCommand.data.toJSON(),
   recordAccessCommand.data.toJSON(),
   setSummaryChannelCommand.data.toJSON(),
   dmCommand.data.toJSON(),
-  opensagaIssueCommand.data.toJSON(),
   pairCommand.data.toJSON(),
 ];
 

@@ -63,7 +63,7 @@ ok('7. importing register-commands has no side effects and exposes the function'
   // network call. It must only export.
   assert.strictEqual(typeof registerCommands, 'function');
   assert.ok(Array.isArray(slashCommands), 'slashCommands is not an array');
-  assert.ok(slashCommands.length >= 11, `expected >= 11 commands, got ${slashCommands.length}`);
+  assert.ok(slashCommands.length >= 9, `expected >= 9 commands, got ${slashCommands.length}`);
   const names = slashCommands.map((command) => (command as { name: string }).name);
   assert.ok(names.includes('record'), 'missing /record');
   assert.ok(names.includes('pair'), 'missing /pair');

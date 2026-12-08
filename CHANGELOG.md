@@ -5,6 +5,18 @@ All notable changes to OpenSaga are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Removed
+- **Cadastro de issues no GitHub** — comando `/opensaga-issue`, `issue-draft-service`,
+  `github-issue-client` e as variáveis `GITHUB_*` / `ISSUE_EMAIL_TO` / `ISSUE_CC_USER_IDS`.
+- **Grapevine** — comando `/grapevine`, `grapevine-service`, `docs/GRAPEVINE.md` e
+  `grapevine-routes.example.json`.
+- **Arquivamento em nuvem (R2/S3)** — `storage-service`, dependência `@aws-sdk/client-s3`,
+  variáveis `R2_*` e `docs/r2-publication.md`. Áudio e transcrições continuam locais.
+- **Envio de e-mail** — `SUMMARY_EMAIL_TO`, `RelayClient.email` e o endpoint `POST /email`
+  do relay. O resumo por IA via `POST /summarize` continua.
+
 ## [1.4.0] - 2026-12-06
 
 Personagens criados no app (bridge `add` / `create`) deixam de viver só na

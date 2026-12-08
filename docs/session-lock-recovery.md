@@ -1,7 +1,7 @@
 # Session lock: manual recovery
 
 OpenSaga takes an exclusive lock per session directory at
-`<sessionDir>/.lock`. Generation and R2 upload both run under it.
+`<sessionDir>/.lock`. Generation runs under it.
 
 The lock is **fail-closed**: a pre-existing `.lock` is never removed or renamed
 automatically, not even when the recorded PID looks dead. PID reuse and stale

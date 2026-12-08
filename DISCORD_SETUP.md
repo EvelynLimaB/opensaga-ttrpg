@@ -12,10 +12,7 @@
 1. In your application, go to **Bot** (left sidebar)
 2. Click **"Reset Token"** → copy the token → this is your `DISCORD_TOKEN`
 3. Under **Privileged Gateway Intents**, enable:
-   - ✅ **Message Content Intent** — **required.** The bot requests this
-     privileged intent on startup, so it must be enabled or login fails with a
-     "disallowed intents" error. (It's used to forward message text for the
-     optional Grapevine feature, but is requested unconditionally.)
+   - **Message Content Intent** - not required. The bot does not request it.
    - ⬜ **Server Members Intent** — not required. Display names are resolved by
      fetching individual members over REST, which doesn't need this intent.
      Leave it off unless you add a feature that needs the full member list.
@@ -33,7 +30,7 @@ The bot needs these permissions:
 | Speak | Required for the voice connection (the bot stays muted) |
 | Send Messages | Post transcripts/summaries to text channels |
 | Attach Files | Upload transcript & audio files |
-| Embed Links | Render R2 download links posted in results |
+| Embed Links | Render links posted in results |
 | Read Message History | Context for the transcript channel |
 | Manage Channels | `/pair` creates the private `#opensaga-control` channel |
 | Manage Webhooks | `/pair` creates the webhook inside that channel |
@@ -98,8 +95,7 @@ Transcription (both live and batch) uses [Deepgram](https://deepgram.com/).
 
 ```bash
 # Register the slash commands (/record, /stop, /status, /schedule,
-# /record-access, /set-summary-channel, /opensaga-issue, /grapevine,
-# /test-schedule) with Discord
+# /record-access, /set-summary-channel, /test-schedule) with Discord
 npm run register
 
 # Start the bot

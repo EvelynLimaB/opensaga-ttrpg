@@ -1,8 +1,6 @@
 import { VoiceWorker, StopResult } from '../workers/voice-worker';
 import { TranscriptionService } from './transcription-service';
-import { StorageService } from './storage-service';
 import { SummaryService } from './summary-service';
-import { RelayClient } from './relay-client';
 import { LiveTranscriptionService } from './live-transcription-service';
 import { CharacterModeService, CharacterTimelineEntry, SpeakerPresentation } from './character-mode-service';
 import { RecorderPool, RecorderLease, NoRecorderAvailableError } from './recorder-pool';
@@ -10,17 +8,11 @@ import { Config } from '../config';
 import { TextChannel, MessageCreateOptions } from 'discord.js';
 import path from 'path';
 import fs from 'fs';
-import { campaignFromCallName, meetingFolderFromCallName } from './call-naming';
+import { campaignFromCallName } from './call-naming';
 import { WavPart } from './wav-segments';
 import { assembleAudio } from './audio-assembly';
 import { runPostProcess } from './session-postprocess';
 import { beginSessionStop, SessionStopResult } from './session-stop';
-import {
-  AudioLinkDeliveryError,
-  buildAudioLinkMessages,
-  deliverAudioLinkMessages,
-} from './audio-link-delivery';
-import { PublicationResult } from './storage-service';
 import {
   AudioDelivery,
   shouldWarnAudioIncomplete,
@@ -84,9 +76,6 @@ interface DeliveryArtifacts {
   audioParts: WavPart[];
   audioWarning: string;
   legacyRecording: boolean;
-  publication: PublicationResult | null;
-  manifestUrl: string;
-  audioLinks: Array<{ file: string; url: string; durationMs: number }>;
   srtPath?: string;
   txtPath?: string;
   metadataPath?: string;
@@ -99,9 +88,7 @@ interface DeliveryArtifacts {
   speakerCount: number;
   transcriptionFailed: boolean;
   transcriptionError?: string;
-  uploadWarning: string;
   relayWarning: string;
-  emailWarning: string;
 }
 
 /**
@@ -627,7 +614,6 @@ export class WorkerManager {
     let summaryText: string | null = null;
     let summaryTruncated = false;
     let relayWarning = '';
-    let emailWarning = '';
 
     if (transcript.ok) {
       transcriptText = transcript.text;
@@ -725,115 +711,12 @@ export class WorkerManager {
       console.error(`[WorkerManager] Transcription failed after retry; marker saved to ${markerPath}`);
     }
 
-    let uploadWarning = '';
-    let publication: PublicationResult | null = null;
-    let manifestUrl = '';
-    let audioLinks: Array<{ file: string; url: string; durationMs: number }> = [];
-
-    if (StorageService.isConfigured()) {
-      try {
-        const storage = new StorageService();
-        publication = await storage.uploadSession(
-          sessionDir,
-          meetingFolderFromCallName(session.callName),
-        );
-        if (publication.publicBase) {
-          manifestUrl = `${publication.publicBase}/${publication.manifestKey}`;
-        }
-
-        for (const part of publication.parts) {
-          audioLinks.push({
-            file: path.basename(part.logical),
-            url: publication.publicBase
-              ? `${publication.publicBase}/${part.key}`
-              : part.logical,
-            durationMs: part.durationMs,
-          });
-        }
-
-        if (legacyRecording) {
-          const legacyFile = publication.files.find((entry) => entry.logical === 'recording.wav');
-          if (legacyFile) {
-            audioLinks.push({
-              file: 'recording.wav',
-              url: publication.publicBase
-                ? `${publication.publicBase}/${legacyFile.key}`
-                : legacyFile.logical,
-              durationMs: Math.max(
-                0,
-                Math.round(((session.stoppedAt ?? Date.now()) - session.startedAt)),
-              ),
-            });
-          }
-        }
-
-        console.log(
-          `[WorkerManager] Published to R2: ${publication.prefix} ` +
-          `(publication ${publication.publicationId})`,
-        );
-      } catch (err) {
-        uploadWarning = `⚠️ Cloud upload failed; files remain on the server at \`${sessionDir}\`.`;
-        console.error('[WorkerManager] R2 upload failed:', err);
-      }
-    } else {
-      uploadWarning = `⚠️ Cloud storage is not configured; files remain on the server at \`${sessionDir}\`.`;
-      console.warn('[WorkerManager] R2 not configured, skipping cloud upload');
-    }
-
-    if (audioLinks.length === 0) {
-      audioLinks = audioParts.map((part) => ({
-        file: path.basename(part.file),
-        url: part.file,
-        durationMs: part.durationMs,
-      }));
-    }
-    if (audioLinks.length === 0 && legacyRecording) {
-      audioLinks = [{ file: 'recording.wav', url: 'recording.wav', durationMs: 0 }];
-    }
-
-    if (transcript.ok && Config.SUMMARY_EMAIL_TO && RelayClient.isConfigured()) {
-      try {
-        await this.emailSession(session, {
-          sessionDir,
-          combinedWavPath,
-          audioParts,
-          audioWarning,
-          legacyRecording,
-          publication,
-          manifestUrl,
-          audioLinks,
-          srtPath,
-          txtPath,
-          metadataPath,
-          summaryPath,
-          transcriptText,
-          transcriptSrt,
-          summaryText,
-          summaryTruncated,
-          speakerNames,
-          speakerCount,
-          transcriptionFailed,
-          transcriptionError,
-          uploadWarning,
-          relayWarning,
-          emailWarning,
-        });
-        console.log(`[WorkerManager] Emailed summary to ${Config.SUMMARY_EMAIL_TO}`);
-      } catch (err) {
-        emailWarning = '⚠️ Email delivery failed; results are posted here only.';
-        console.error('[WorkerManager] Failed to email summary:', err);
-      }
-    }
-
     return {
       sessionDir,
       combinedWavPath,
       audioParts,
       audioWarning,
       legacyRecording,
-      publication,
-      manifestUrl,
-      audioLinks,
       srtPath,
       txtPath,
       metadataPath,
@@ -846,9 +729,7 @@ export class WorkerManager {
       speakerCount,
       transcriptionFailed,
       transcriptionError,
-      uploadWarning,
       relayWarning,
-      emailWarning,
     };
   }
 
@@ -1000,59 +881,6 @@ export class WorkerManager {
     return { ok: false, error: 'unknown transcription failure' };
   }
 
-  private async emailSession(session: RecordingSession, artifacts: DeliveryArtifacts): Promise<void> {
-    const durSec = Math.round(
-      ((session.stoppedAt ?? Date.now()) - session.startedAt) / 1000,
-    );
-    const durStr = `${Math.floor(durSec / 60)}m ${durSec % 60}s`;
-    const participantList = Array.from(artifacts.speakerNames.values()).join(', ') || '(names not detected)';
-    let links = '';
-
-    if (artifacts.publication?.publicBase) {
-      const publicBase = artifacts.publication.publicBase;
-      const fileUrl = (logical: string): string => {
-        const file = artifacts.publication?.files.find((entry) => entry.logical === logical);
-        return file ? `${publicBase}/${file.key}` : '';
-      };
-
-      links = `\n\nDownloads:\n` +
-        (artifacts.summaryText && fileUrl('summary.md')
-          ? `  Summary (.md): ${fileUrl('summary.md')}\n`
-          : '') +
-        `  Transcript (.txt): ${fileUrl('transcript.txt')}\n` +
-        `  Subtitles (.srt): ${fileUrl('transcript.srt')}\n` +
-        (artifacts.audioLinks.length > 0
-          ? `  Audio (${artifacts.audioLinks.length} part(s)):\n` +
-            artifacts.audioLinks.map((part) => `    ${part.file}: ${part.url}`).join('\n')
-          : '  Audio: not available') +
-        `\n  Manifest: ${artifacts.manifestUrl}`;
-    }
-    const bodyParts = [
-      `${session.callName}`,
-      ``,
-      `Duration: ${durStr}`,
-      `Speakers: ${artifacts.speakerCount}`,
-      `Participants: ${participantList}`,
-      links ? links.trimStart() : '',
-      artifacts.uploadWarning || '',
-      artifacts.relayWarning || '',
-      ``,
-      `---`,
-      ``,
-      artifacts.summaryText ? artifacts.summaryText : '(No AI summary was generated for this session.)',
-      ``,
-      `---`,
-      `Full transcript:`,
-      ``,
-      artifacts.transcriptText,
-    ].filter((part) => part !== '');
-    await RelayClient.email(
-      Config.SUMMARY_EMAIL_TO,
-      `[${Config.BOT_NAME}] ${session.callName} — notes & transcript`,
-      bodyParts.join('\n')
-    );
-  }
-
   private writeEmptySessionMarker(
     sessionDir: string,
     channelId: string,
@@ -1091,9 +919,7 @@ export class WorkerManager {
     const secs = durationSec % 60;
     const warnings = [
       artifacts.audioWarning,
-      artifacts.uploadWarning,
       artifacts.relayWarning,
-      artifacts.emailWarning,
     ].filter(Boolean);
 
     if (artifacts.transcriptionFailed) {
@@ -1102,7 +928,7 @@ export class WorkerManager {
 
     // Small text artifacts ride with the main message; the (potentially large)
     // audio is sent separately so a size failure on the audio never suppresses
-    // the summary + R2 links.
+    // the summary and transcript.
     const textAttachments: NonNullable<MessageCreateOptions['files']>[number][] = [];
     if (!artifacts.transcriptionFailed) {
       textAttachments.push(
@@ -1113,8 +939,8 @@ export class WorkerManager {
     }
 
     // Discord's per-request upload limit for non-boosted guilds is ~10MB, so
-    // only attach the wav when it comfortably fits; otherwise rely on the R2
-    // link. (The old 25MB guard let 21MB files through and 413'd the whole post.)
+    // only attach the wav when it comfortably fits; otherwise it stays on the
+    // server. (The old 25MB guard let 21MB files through and 413'd the whole post.)
     const WAV_ATTACH_LIMIT = 8 * 1024 * 1024;
     let wavAttachment: NonNullable<MessageCreateOptions['files']>[number] | null = null;
     if (artifacts.combinedWavPath && fs.existsSync(artifacts.combinedWavPath)) {
@@ -1125,38 +951,22 @@ export class WorkerManager {
           name: artifacts.legacyRecording ? 'recording.wav' : path.basename(artifacts.combinedWavPath),
         };
       } else {
-        console.log(`[WorkerManager] Audio file too large for Discord (${(wavSize / 1024 / 1024).toFixed(1)}MB), skipping attachment (available via R2 link)`);
+        console.log(`[WorkerManager] Audio file too large for Discord (${(wavSize / 1024 / 1024).toFixed(1)}MB), skipping attachment`);
       }
     }
 
-    let r2Note = '';
-    if (artifacts.publication?.publicBase) {
-      const publicBase = artifacts.publication.publicBase;
-      const fileUrl = (logical: string): string => {
-        const file = artifacts.publication?.files.find((entry) => entry.logical === logical);
-        return file ? `${publicBase}/${file.key}` : '';
-      };
-      const summaryUrl = fileUrl('summary.md');
-      const transcriptUrl = fileUrl('transcript.txt');
-      const srtUrl = fileUrl('transcript.srt');
-
-      r2Note = `\n\n📁 **Recordings:**\n` +
-        (artifacts.summaryText && summaryUrl ? `📝 Summary: ${summaryUrl}\n` : '') +
-        (!artifacts.transcriptionFailed && transcriptUrl ? `📄 Transcript: ${transcriptUrl}\n` : '') +
-        (!artifacts.transcriptionFailed && srtUrl ? `🎬 Subtitles: ${srtUrl}\n` : '') +
-        `🧾 Manifest (all parts + SHA-256): ${artifacts.manifestUrl}`;
-    } else if (artifacts.publication) {
-      r2Note = `\n**Archived:** \`${artifacts.publication.prefix}\``;
-    } else {
-      r2Note = `\n\n🎧 **Files are stored on the server:** \`${artifacts.sessionDir}\``;
-    }
+    // The bot only knows the container path; the operator sees the host folder.
+    const relativeDir = artifacts.sessionDir.replace(/^.*\/recordings\/?/, '');
+    const filesNote = relativeDir && relativeDir !== artifacts.sessionDir
+      ? `\n\n**Files:** \`recordings/${relativeDir}\` (in the container: \`${artifacts.sessionDir}\`)`
+      : `\n\n**Files are stored on the server:** ${artifacts.sessionDir}`;
 
     const statusTitle = artifacts.transcriptionFailed ? 'recording saved; transcription failed' : 'transcription complete';
     const warningNote = warnings.length ? `\n\n${warnings.join('\n')}` : '';
     const content = `📝 **${session.callName}** — ${statusTitle} for <#${session.channelId}>\n\n` +
       `**Duration:** ${mins}m ${secs}s\n` +
       `**Speakers:** ${artifacts.speakerCount}\n` +
-      `**Requested by:** <@${session.requesterId}>${r2Note}${warningNote}`;
+      `**Requested by:** <@${session.requesterId}>${filesNote}${warningNote}`;
 
     const target = textChannel?.isTextBased?.()
       ? textChannel
@@ -1178,37 +988,13 @@ export class WorkerManager {
         audioMessagesExpected,
         audioParts: artifacts.audioParts.length,
         legacyRecording: artifacts.legacyRecording,
-        manifest: artifacts.manifestUrl || null,
+        manifest: null,
         reason: 'no-destination',
       });
       return;
     }
 
-    // Every part gets a direct link, in as many messages as needed. Partial
-    // delivery is recorded and surfaced; it is never reported as complete.
-    if (
-      audioExists &&
-      artifacts.publication?.publicBase &&
-      artifacts.audioLinks.length > 0
-    ) {
-      try {
-        const messages = buildAudioLinkMessages(artifacts.audioLinks, artifacts.manifestUrl);
-        audioMessagesExpected = messages.length;
-        audioMessages = await deliverAudioLinkMessages(async (content) => {
-          await target.send({ content });
-        }, messages);
-        audioDelivery = audioMessages === audioMessagesExpected ? 'complete' : 'partial';
-      } catch (err) {
-        audioDelivery = 'partial';
-        if (err instanceof AudioLinkDeliveryError) {
-          audioMessages = err.delivered;
-          audioMessagesExpected = err.total;
-        }
-        console.error('[WorkerManager] Audio link delivery incomplete:', err);
-      }
-    }
-
-    // 1) Main message: summary text + R2 links + small text artifacts. Retry
+    // 1) Main message: summary text + small text artifacts. Retry
     //    without attachments if the attachments push it over the size limit, so
     //    the summary and links always get through.
     try {
@@ -1228,7 +1014,7 @@ export class WorkerManager {
       audioMessagesExpected,
       audioParts: artifacts.audioParts.length,
       legacyRecording: artifacts.legacyRecording,
-      manifest: artifacts.manifestUrl || null,
+      manifest: null,
       reason: 'delivered',
     });
 
@@ -1245,7 +1031,7 @@ export class WorkerManager {
         await target.send({
           content:
             '⚠️ Audio delivery is incomplete. The recording is intact on the server; ' +
-            `see ${artifacts.sessionDir} or the manifest in the archive.`,
+            `see ${artifacts.sessionDir}.`,
         });
       } catch (err) {
         console.error('[WorkerManager] Failed to post the partial-delivery warning:', err);
@@ -1258,7 +1044,7 @@ export class WorkerManager {
       try {
         await target.send({ content: '🔊 Audio recording:', files: [wavAttachment] });
       } catch (err) {
-        console.error('[WorkerManager] Failed to post audio attachment (available via R2 link):', err);
+        console.error('[WorkerManager] Failed to post audio attachment:', err);
       }
     }
 

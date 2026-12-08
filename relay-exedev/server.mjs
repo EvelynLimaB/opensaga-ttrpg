@@ -1,5 +1,5 @@
 // OpenSaga relay service.
-// Bridges the bot's /summarize (and later /email) calls to the exe.dev LLM Gateway.
+// Bridges the bot's /summarize calls to the exe.dev LLM Gateway.
 // Runs on 127.0.0.1 only; auth via X-Relay-Token shared secret.
 import http from 'node:http';
 
@@ -9,19 +9,16 @@ const RELAY_TOKEN = process.env.RELAY_TOKEN || '';
 // exe.dev gateway endpoints (link-local, no API keys needed). Look up the
 // addresses in the exe.dev docs (https://exe.dev/docs.md) and set them in the
 // service environment:
-//  - RELAY_LLM_GATEWAY:   LLM gateway, Anthropic-compatible Messages API
-//  - RELAY_EMAIL_GATEWAY: email gateway. Recipient must be you, a teammate, or
-//    someone who has logged into the shared VM (anti-spam), and is rate-limited.
+//  - RELAY_LLM_GATEWAY:   LLM gateway, Anthropic-compatible Messages API.
 const GATEWAY = process.env.RELAY_LLM_GATEWAY || '';
-const EMAIL_GATEWAY = process.env.RELAY_EMAIL_GATEWAY || '';
 const DEFAULT_MODEL = process.env.RELAY_MODEL || 'claude-sonnet-4-6';
 
 if (!RELAY_TOKEN) {
   console.error('[relay] FATAL: RELAY_TOKEN not set');
   process.exit(1);
 }
-if (!GATEWAY || !EMAIL_GATEWAY) {
-  console.error('[relay] FATAL: RELAY_LLM_GATEWAY and RELAY_EMAIL_GATEWAY must be set (see https://exe.dev/docs.md)');
+if (!GATEWAY) {
+  console.error('[relay] FATAL: RELAY_LLM_GATEWAY must be set (see https://exe.dev/docs.md)');
   process.exit(1);
 }
 
@@ -71,19 +68,6 @@ async function summarize({ system, prompt, model, maxTokens }) {
   return { text: text.trim(), truncated: data.stop_reason === 'max_tokens' };
 }
 
-async function sendEmail({ to, subject, body }) {
-  if (!to || !subject) throw new Error('email requires "to" and "subject"');
-  const res = await fetch(EMAIL_GATEWAY, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ to, subject, body: body || '' }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data?.success === false || data?.error) {
-    throw new Error(`email gateway ${res.status}: ${JSON.stringify(data).slice(0, 300)}`);
-  }
-  return data;
-}
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -103,12 +87,6 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { text, truncated });
     }
 
-    if (req.url === '/email') {
-      const body = await readJson(req);
-      await sendEmail(body);
-      console.log(`[relay] /email ok -> ${body?.to}`);
-      return send(res, 200, { ok: true });
-    }
 
     return send(res, 404, { error: 'not found' });
   } catch (err) {

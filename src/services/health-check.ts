@@ -1,5 +1,4 @@
 import { Config } from '../config';
-import { StorageService } from './storage-service';
 import { getSchedules } from './schedule-store';
 import { invalidScheduleReason } from './scheduler';
 
@@ -38,26 +37,6 @@ export async function checkDeepgram(): Promise<HealthResult> {
   }
 }
 
-/**
- * Validate the optional relay service (reached at Config.RELAY_URL).
- * Hitting its unauthenticated /health endpoint confirms both that the relay
- * process is up AND that the tunnel is connected — if the tunnel drops, AI
- * summaries and email degrade silently while Discord transcripts still post.
- * Skipped (treated as OK) when the relay isn't configured at all.
- */
-export async function checkR2(): Promise<HealthResult> {
-  if (!StorageService.isConfigured()) {
-    return { ok: true, detail: 'R2 not configured — cloud archival disabled (skipped)' };
-  }
-  try {
-    const storage = new StorageService();
-    await storage.probe();
-    return { ok: true, detail: `R2 bucket reachable: ${Config.R2_BUCKET}` };
-  } catch (err: any) {
-    return { ok: false, detail: `Could not reach R2 bucket ${Config.R2_BUCKET}: ${err?.message || err}` };
-  }
-}
-
 export function checkSchedules(): HealthResult {
   const problems = getSchedules()
     .map((schedule) => {
@@ -72,7 +51,7 @@ export function checkSchedules(): HealthResult {
 
 export async function checkRelay(): Promise<HealthResult> {
   if (!Config.RELAY_TOKEN || !Config.RELAY_URL) {
-    return { ok: true, detail: 'Relay not configured — AI summary/email disabled (skipped)' };
+    return { ok: true, detail: 'Relay not configured — AI summary disabled (skipped)' };
   }
   try {
     const controller = new AbortController();
@@ -91,12 +70,12 @@ export async function checkRelay(): Promise<HealthResult> {
  * if anything is wrong, so failures surface immediately on boot rather than
  * silently failing mid-call.
  *
- * Deepgram is CRITICAL (no transcription without it). Relay/R2 are DEGRADED.
+ * Deepgram is CRITICAL (no transcription without it). Relay is DEGRADED.
  * Schedule config warnings are reported too, so an active schedule missing its
  * text channel is visible at startup instead of only at cron fire time.
  */
 export async function runStartupHealthChecks(client: any): Promise<void> {
-  const [dg, relay, r2] = await Promise.all([checkDeepgram(), checkRelay(), checkR2()]);
+  const [dg, relay] = await Promise.all([checkDeepgram(), checkRelay()]);
   const schedules = checkSchedules();
 
   if (dg.ok) console.log(`[HealthCheck] ✅ ${dg.detail}`);
@@ -110,13 +89,10 @@ export async function runStartupHealthChecks(client: any): Promise<void> {
   if (relay.ok) console.log(`[HealthCheck] ✅ ${relay.detail}`);
   else console.error(`[HealthCheck] ⚠️  RELAY CHECK FAILED: ${relay.detail}`);
 
-  if (r2.ok) console.log(`[HealthCheck] ✅ ${r2.detail}`);
-  else console.error(`[HealthCheck] ⚠️  R2 CHECK FAILED: ${r2.detail}`);
-
   if (schedules.ok) console.log(`[HealthCheck] ✅ Schedules: ${schedules.detail}`);
   else console.error(`[HealthCheck] ⚠️  SCHEDULE CHECK FAILED: ${schedules.detail}`);
 
-  if (dg.ok && relay.ok && r2.ok && schedules.ok) return;
+  if (dg.ok && relay.ok && schedules.ok) return;
 
   const userId = Config.ALERT_DISCORD_USER_ID;
   if (!userId) return;
@@ -132,14 +108,8 @@ export async function runStartupHealthChecks(client: any): Promise<void> {
   if (!relay.ok) {
     lines.push(
       `**⚠️ Relay (degraded):** ${relay.detail}\n` +
-      `Discord transcripts will still post, but AI summaries + email won't. ` +
+      `Discord transcripts will still post, but AI summaries won't. ` +
       `Check that the relay service is running and reachable at \`RELAY_URL\`.`
-    );
-  }
-  if (!r2.ok) {
-    lines.push(
-      `**⚠️ R2 (degraded):** ${r2.detail}\n` +
-      `Discord transcripts may still post, but cloud audio/transcript links may be unavailable.`
     );
   }
   if (!schedules.ok) {

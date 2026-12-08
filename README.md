@@ -42,7 +42,7 @@ This is a design goal, not a footnote:
   (`Kasane: …` / `DM: …` / `NPC: …`) instead of a wall of anonymous text.
 - **The recap names what is uncertain.** Misheard names, ambiguous pronouns and
   scenes that happened in parallel are flagged instead of silently smoothed over.
-- **Recordings stay local** by default. Cloud archival is opt-in and optional.
+- **Recordings stay local.** No cloud upload, no third-party archive.
 
 Planned: clickable timestamps in the recap, and a per-character "what did I miss"
 view.
@@ -88,9 +88,8 @@ it was *applied*.
 | `/record-access` | grant `/record` to non-admins |
 | `/set-summary-channel` | where session results are posted |
 
-Inherited and optional: `/schedule` (standing weekly session), `/opensaga-issue`,
-`/grapevine`, `/test-schedule`. Several of these are meeting features on their way
-out — see `CHANGELOG.md`.
+Inherited and optional: `/schedule` (standing weekly session) and
+`/test-schedule`.
 
 ## What you need
 
@@ -132,8 +131,8 @@ needs **Manage Server**.
 
 ## Contributing
 
-The inherited code still carries meeting-shaped decisions: corporate recap prompts,
-email delivery, cloud archival, cron scheduling. Cleaning that up is incremental.
+The inherited code still carries meeting-shaped decisions: corporate recap prompts
+and cron scheduling. Cleaning that up is incremental.
 If you touch an area that still serves both use cases, say in the PR which one you
 are serving. See [`CREDITS.md`](CREDITS.md) for attribution.
 

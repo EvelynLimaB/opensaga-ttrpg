@@ -4,7 +4,9 @@ This checkout may contain both the public OpenSaga repository and legacy/private
 
 ## Remotes
 
-- `origin` is the public GitHub repo: `The-Yak-Collective/openrecapper`.
+- `origin` is this repository: `EvelynLimaB/opensaga-ttrpg`.
+- `upstream` is the project OpenSaga was forked from:
+  `The-Yak-Collective/openrecapper`. Read-only reference — do not push there.
 - `private` is legacy/archived YC deployment history. Treat it as read-only unless the user explicitly asks otherwise.
 
 ## Branching rules
@@ -30,9 +32,9 @@ The Hetzner bot can be deployed from built `dist/`, but deployment does not impl
 ## exe.dev relay: build & wire-up
 
 `relay-exedev/` is a reference implementation of the relay HTTP service the bot
-uses for AI summaries and email (`GET /health`, `POST /summarize`, `POST /email`,
+uses for AI summaries (`GET /health`, `POST /summarize`,
 all but `/health` authenticated via the `X-Relay-Token` header). It bridges to
-exe.dev's link-local LLM and email gateways (see the exe.dev docs at
+exe.dev's link-local LLM gateway (see the exe.dev docs at
 https://exe.dev/docs.md for the gateway addresses), so **it only works on an
 exe.dev VM**. Full API and env-var docs: `relay-exedev/README.md`.
 
@@ -63,4 +65,4 @@ curl -s http://127.0.0.1:8787/health   # -> {"ok":true}
 
 The token lives only in the systemd unit (and the bot's `.env`) — never commit
 a real token to the repo. If `RELAY_TOKEN` is unset on the bot side, recording
-and transcription still work; summaries and email are skipped gracefully.
+and transcription still work; summaries are skipped gracefully.

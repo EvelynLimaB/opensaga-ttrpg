@@ -8,7 +8,6 @@ data.bak-*/
 opensaga-image.tar
 *.pcm
 *.wav
-grapevine-routes.json
 NEXT-SESSION-*.md
 .shelley-orchestrator/
 .context/

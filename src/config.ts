@@ -56,32 +56,23 @@ export const Config = {
   DISCORD_TOKEN: tokens[0] ?? '',
   DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID!,
   DEEPGRAM_API_KEY: process.env.DEEPGRAM_API_KEY!,
-  // Display name used in health-check alerts and email subjects.
+  // Display name used in health-check alerts.
   BOT_NAME: process.env.BOT_NAME || 'OpenSaga',
   // Meeting names offered by /record's name option. Date is appended automatically.
   RECORD_MEETING_NAMES: recordMeetingNames,
   RECORDINGS_DIR: process.env.RECORDINGS_DIR || path.join(__dirname, '..', 'recordings'),
-  R2_ACCOUNT_ID: process.env.R2_ACCOUNT_ID || '',
-  R2_ACCESS_KEY_ID: process.env.R2_ACCESS_KEY_ID || '',
-  R2_SECRET_ACCESS_KEY: process.env.R2_SECRET_ACCESS_KEY || '',
-  R2_BUCKET: process.env.R2_BUCKET || '',
-  R2_ENDPOINT: process.env.R2_ENDPOINT || '',
-  R2_PUBLIC_URL: process.env.R2_PUBLIC_URL || '',
   // User to DM when a startup health check fails (optional).
   ALERT_DISCORD_USER_ID: process.env.ALERT_DISCORD_USER_ID || '',
-  // AI summary + email are routed through a small companion "relay" HTTP
-  // service that bridges to an LLM provider (for summaries) and an email
-  // gateway. Summarization/email are skipped gracefully if RELAY_TOKEN is unset,
-  // so the bot still records and transcribes without a relay configured.
-  // See README “AI summaries & email (optional)” for the expected relay API.
+  // AI summary is routed through a small companion "relay" HTTP service
+  // that bridges to an LLM provider. Summarization is skipped gracefully if
+  // RELAY_TOKEN is unset, so the bot still records and transcribes without a
+  // relay configured. See README for the expected relay API.
   RELAY_URL: process.env.RELAY_URL || 'http://127.0.0.1:8787',
   RELAY_TOKEN: process.env.RELAY_TOKEN || '',
   // Gateway model used for summaries (cost-optimal default). Empty => relay default.
   SUMMARY_MODEL: process.env.SUMMARY_MODEL || '',
   // What the group reads/discusses — tunes the summary template wording.
   SUMMARY_GROUP_NAME: process.env.SUMMARY_GROUP_NAME || 'study group',
-  // Where to email the summary + transcript links after each call (optional).
-  SUMMARY_EMAIL_TO: process.env.SUMMARY_EMAIL_TO || '',
   // Number of days to keep raw audio files (.pcm, .wav) before auto-cleanup.
   // Set to 0 (default) to disable deletion entirely. Use a positive value only
   // after configuring and verifying an independent backup/archive policy.
@@ -108,19 +99,6 @@ export const Config = {
   // `add`/`create`) are persisted. Defaults to ./data/characters.json.
   // Global to the process, not per guild: one bot instance, one campaign.
   CHARACTERS_FILE: process.env.CHARACTERS_FILE || '',
-  // GitHub issue filing via the /opensaga-issue command (optional). The
-  // command self-disables when token/owner/repo are unset. Use a fine-grained
-  // PAT scoped to "Issues: Read & Write" on the single target repo.
-  GITHUB_TOKEN: process.env.GITHUB_TOKEN || '',
-  GITHUB_OWNER: process.env.GITHUB_OWNER || '',
-  GITHUB_REPO: process.env.GITHUB_REPO || '',
-  // Comma-separated recipients emailed when an issue is filed. Standalone — if
-  // unset, no issue emails are sent (no fallback to SUMMARY_EMAIL_TO). Requires
-  // the relay to be configured for delivery.
-  ISSUE_EMAIL_TO: process.env.ISSUE_EMAIL_TO || '',
-  // Discord user IDs (comma-separated) to cc/@-mention at the end of the public
-  // reply when an issue is filed. Empty = no cc line.
-  ISSUE_CC_USER_IDS: process.env.ISSUE_CC_USER_IDS || '',
   // Live RPG character presentation. Empty = feature disabled.
   CHARACTER_DM_USER_IDS: characterDmUserIds,
   // Control bridge: a trusted local app posts HMAC-signed commands to a private

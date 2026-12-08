@@ -19,7 +19,6 @@ Environment=RELAY_TOKEN=<generate-with: openssl rand -hex 24>
 # Gateway URLs: look up the current addresses in the exe.dev docs
 # (https://exe.dev/docs.md).
 Environment=RELAY_LLM_GATEWAY=<exe.dev LLM gateway URL>
-Environment=RELAY_EMAIL_GATEWAY=<exe.dev email gateway URL>
 Environment=RELAY_PORT=8787
 Environment=RELAY_MODEL=claude-sonnet-4-6
 ExecStart=/home/exedev/.local/bin/node /home/exedev/relay/server.mjs

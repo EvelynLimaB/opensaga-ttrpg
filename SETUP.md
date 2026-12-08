@@ -84,9 +84,9 @@ Links diretos:
 2. No menu da esquerda, **Bot** → **Reset Token** → **Copy**.
    O token aparece **uma única vez**. Cole num lugar seguro por alguns minutos:
    o script vai pedir.
-3. Ainda em **Bot**, role até **Privileged Gateway Intents** e ligue
-   **MESSAGE CONTENT INTENT**. Sem isso o bot não lê nem resume as falas.
-   Salve (**Save Changes**).
+3. Ainda em **Bot**, em **Privileged Gateway Intents**, **não precisa ligar nada**:
+   o OpenSaga não usa intents privilegiados. (Se você já tinha ligado o
+   MESSAGE CONTENT INTENT para outro bot, pode deixar como está.)
 4. Em **General Information**, copie o **Application ID** — é o número no topo da
    página, logo abaixo do nome do app. É o mesmo valor que o `.env` chama de
    `DISCORD_CLIENT_ID`.
@@ -206,7 +206,8 @@ mostrados de novo.**
 3. Fale normalmente. As legendas aparecem em `#legendas`; a primeira vez pode
    demorar alguns segundos.
 4. Digite `/stop`, escolha o canal de voz na lista e envie. O bot encerra, transcreve
-   e posta o link da gravação e o resumo. Os arquivos ficam em `recordings\`.
+   e posta o resumo e o caminho da pasta da sessão. O áudio vai anexado quando cabe
+   no limite do Discord; de qualquer forma, tudo fica em `recordings\` no seu PC.
 
 > Se ninguém falar por cerca de **20 minutos**, o bot sai e encerra sozinho. O
 > tempo é configurável em `SILENCE_TIMEOUT_MINUTES` (0 desliga esse limite).
