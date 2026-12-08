@@ -97,7 +97,9 @@ Inherited and optional: `/schedule` (standing weekly session) and
 ## What you need
 
 - A **Discord application + bot token** (free).
-- A **Deepgram** account for speech-to-text (usage-billed).
+- Speech-to-text: either a **Deepgram** account (usage-billed, the default) **or**
+  a local OpenAI-compatible Whisper server (free). See the STT recipes in
+  [`SETUP.md`](SETUP.md).
 - **Podman** on Windows (the assisted installer), or any host that runs Node.js 22.
 
 ## Install
@@ -115,7 +117,10 @@ Inherited and optional: `/schedule` (standing weekly session) and
   npm run dev
   ```
 
-  Required env: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DEEPGRAM_API_KEY`.
+  Required env: `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`. `DEEPGRAM_API_KEY` is
+  also required when a Deepgram STT provider is enabled (the default); with
+  `STT_LIVE_PROVIDER=off` and `STT_BATCH_PROVIDER=local` no Deepgram key is
+  needed.
 
 ## Permissions
 

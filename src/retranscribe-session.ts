@@ -124,8 +124,11 @@ async function main(): Promise<void> {
   if (!fs.statSync(sessionDir).isDirectory()) {
     throw new Error(`Session path is not a directory: ${sessionDir}`);
   }
-  if (!Config.DEEPGRAM_API_KEY) {
-    throw new Error('DEEPGRAM_API_KEY is missing from the environment.');
+  if (Config.STT_BATCH_PROVIDER === 'deepgram' && !Config.DEEPGRAM_API_KEY) {
+    throw new Error(
+      'DEEPGRAM_API_KEY is missing from the environment ' +
+      '(required by STT_BATCH_PROVIDER=deepgram).',
+    );
   }
 
   const manifest = readRecoveryManifest(manifestPath);
@@ -183,7 +186,15 @@ async function main(): Promise<void> {
   console.log(`[Recovery] Found ${tracks.length} participant PCM track(s)`);
   console.log('[Recovery] Original PCM files will not be modified.');
 
-  const service = new TranscriptionService(Config.DEEPGRAM_API_KEY);
+  const service = new TranscriptionService(Config.DEEPGRAM_API_KEY, {
+    provider: Config.STT_BATCH_PROVIDER,
+    local: {
+      baseUrl: Config.WHISPER_BASE_URL,
+      model: Config.WHISPER_MODEL,
+      language: Config.WHISPER_LANGUAGE || undefined,
+      apiKey: Config.WHISPER_API_KEY || undefined,
+    },
+  });
   const result = await service.transcribeUserTracks(
     tracks,
     sessionStartedAt,

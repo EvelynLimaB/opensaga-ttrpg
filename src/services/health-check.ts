@@ -7,6 +7,11 @@ export interface HealthResult {
   detail: string;
 }
 
+/** True when either live or batch transcription still uses Deepgram. */
+export function usesDeepgram(): boolean {
+  return Config.STT_LIVE_PROVIDER === 'deepgram' || Config.STT_BATCH_PROVIDER === 'deepgram';
+}
+
 /**
  * Validate the Deepgram API key against Deepgram's REST API.
  * Hitting /v1/projects is a cheap, billing-free auth probe: a 200 means the
@@ -75,7 +80,15 @@ export async function checkRelay(): Promise<HealthResult> {
  * text channel is visible at startup instead of only at cron fire time.
  */
 export async function runStartupHealthChecks(client: any): Promise<void> {
-  const [dg, relay] = await Promise.all([checkDeepgram(), checkRelay()]);
+  const [dg, relay] = await Promise.all([
+    usesDeepgram()
+      ? checkDeepgram()
+      : Promise.resolve({
+          ok: true,
+          detail: 'Deepgram not used (STT_LIVE_PROVIDER=off, STT_BATCH_PROVIDER=local)',
+        }),
+    checkRelay(),
+  ]);
   const schedules = checkSchedules();
 
   if (dg.ok) console.log(`[HealthCheck] ✅ ${dg.detail}`);

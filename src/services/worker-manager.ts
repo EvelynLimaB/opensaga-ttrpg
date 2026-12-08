@@ -253,7 +253,12 @@ export class WorkerManager {
               )
             : null) || fallback;
 
-        if (captionsChannel && transcriptChannel) {
+        if (Config.STT_LIVE_PROVIDER === 'off') {
+          console.log(
+            '[WorkerManager] Live captions disabled (STT_LIVE_PROVIDER=off); ' +
+            'recording and final transcription continue.',
+          );
+        } else if (captionsChannel && transcriptChannel) {
           liveTranscription = new LiveTranscriptionService(
             captionsChannel,
             transcriptChannel,
@@ -553,7 +558,15 @@ export class WorkerManager {
       ),
     );
 
-    const transcriptionService = new TranscriptionService(Config.DEEPGRAM_API_KEY);
+    const transcriptionService = new TranscriptionService(Config.DEEPGRAM_API_KEY, {
+      provider: Config.STT_BATCH_PROVIDER,
+      local: {
+        baseUrl: Config.WHISPER_BASE_URL,
+        model: Config.WHISPER_MODEL,
+        language: Config.WHISPER_LANGUAGE || undefined,
+        apiKey: Config.WHISPER_API_KEY || undefined,
+      },
+    });
 
     // Ordering is explicit: assembly first (it can only warn), transcription
     // ALWAYS afterwards, from the individual PCM tracks.

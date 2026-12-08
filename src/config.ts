@@ -49,13 +49,46 @@ const characterDefinitions = characterDefinitionsRaw
       entry !== null,
   );
 
+export type SttLiveProvider = 'deepgram' | 'off';
+export type SttBatchProvider = 'deepgram' | 'local';
+
+function parseSttLiveProvider(value: string | undefined): SttLiveProvider {
+  const normalized = (value || '').trim().toLowerCase();
+  if (normalized === 'off') return 'off';
+  if (normalized && normalized !== 'deepgram') {
+    console.warn(`[Config] Unknown STT_LIVE_PROVIDER "${value}"; falling back to deepgram.`);
+  }
+  return 'deepgram';
+}
+
+function parseSttBatchProvider(value: string | undefined): SttBatchProvider {
+  const normalized = (value || '').trim().toLowerCase();
+  if (normalized === 'local') return 'local';
+  if (normalized && normalized !== 'deepgram') {
+    console.warn(`[Config] Unknown STT_BATCH_PROVIDER "${value}"; falling back to deepgram.`);
+  }
+  return 'deepgram';
+}
+
 export const Config = {
   DISCORD_TOKENS: tokens,
   // Primary token — kept so existing single-token call sites
   // (register-commands.ts, index.ts) stay unchanged.
   DISCORD_TOKEN: tokens[0] ?? '',
   DISCORD_CLIENT_ID: process.env.DISCORD_CLIENT_ID!,
-  DEEPGRAM_API_KEY: process.env.DEEPGRAM_API_KEY!,
+  // Only required when a provider below is set to deepgram.
+  DEEPGRAM_API_KEY: process.env.DEEPGRAM_API_KEY || '',
+  // Live captions: deepgram (WebSocket) or off (recording/final STT continue).
+  STT_LIVE_PROVIDER: parseSttLiveProvider(process.env.STT_LIVE_PROVIDER),
+  // Final batch transcription: deepgram or a local OpenAI-compatible server.
+  STT_BATCH_PROVIDER: parseSttBatchProvider(process.env.STT_BATCH_PROVIDER),
+  // OpenAI-compatible audio endpoint used when STT_BATCH_PROVIDER=local.
+  WHISPER_BASE_URL: (process.env.WHISPER_BASE_URL || 'http://127.0.0.1:8000/v1').trim(),
+  WHISPER_MODEL: (process.env.WHISPER_MODEL || 'whisper-1').trim(),
+  // Empty = no Authorization header (purely local server).
+  WHISPER_API_KEY: process.env.WHISPER_API_KEY || '',
+  // Empty = autodetect.
+  WHISPER_LANGUAGE: (process.env.WHISPER_LANGUAGE || '').trim(),
   // Display name used in health-check alerts.
   BOT_NAME: process.env.BOT_NAME || 'OpenSaga',
   // Meeting names offered by /record's name option. Date is appended automatically.
@@ -136,12 +169,45 @@ export const Config = {
         ],
 };
 
-export function validateConfig() {
+export interface ConfigValidationInput {
+  discordTokens: string[];
+  discordClientId: string;
+  deepgramApiKey: string;
+  sttLiveProvider: SttLiveProvider;
+  sttBatchProvider: SttBatchProvider;
+}
+
+/**
+ * Pure validation so the conditional Deepgram requirement can be tested
+ * without mutating the process environment.
+ */
+export function validateConfigValues(input: ConfigValidationInput): void {
   const missing: string[] = [];
-  if (Config.DISCORD_TOKENS.length === 0) missing.push('DISCORD_TOKENS (or DISCORD_TOKEN)');
-  if (!Config.DISCORD_CLIENT_ID) missing.push('DISCORD_CLIENT_ID');
-  if (!Config.DEEPGRAM_API_KEY) missing.push('DEEPGRAM_API_KEY');
+  if (input.discordTokens.length === 0) missing.push('DISCORD_TOKENS (or DISCORD_TOKEN)');
+  if (!input.discordClientId) missing.push('DISCORD_CLIENT_ID');
+
+  const deepgramUsers: string[] = [];
+  if (input.sttLiveProvider === 'deepgram') {
+    deepgramUsers.push('STT_LIVE_PROVIDER=deepgram (live captions)');
+  }
+  if (input.sttBatchProvider === 'deepgram') {
+    deepgramUsers.push('STT_BATCH_PROVIDER=deepgram (final transcription)');
+  }
+  if (!input.deepgramApiKey && deepgramUsers.length > 0) {
+    missing.push(`DEEPGRAM_API_KEY (required by ${deepgramUsers.join(' and ')})`);
+  }
+
   if (missing.length > 0) {
     throw new Error(`Missing required env vars: ${missing.join(', ')}`);
   }
+}
+
+export function validateConfig() {
+  validateConfigValues({
+    discordTokens: Config.DISCORD_TOKENS,
+    discordClientId: Config.DISCORD_CLIENT_ID || '',
+    deepgramApiKey: Config.DEEPGRAM_API_KEY,
+    sttLiveProvider: Config.STT_LIVE_PROVIDER,
+    sttBatchProvider: Config.STT_BATCH_PROVIDER,
+  });
 }

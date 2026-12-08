@@ -1,7 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { Readable } from 'stream';
 import { CampaignTermsService } from './campaign-terms-service';
+import {
+  BatchTranscriber,
+  LocalBatchTranscriber,
+  LocalTranscriberOptions,
+  SttBatchProvider,
+  TimedSegment,
+} from './stt-batch';
 
 interface Segment {
   speaker: string;
@@ -23,6 +31,12 @@ interface TranscriptionServiceOptions {
   overlapSeconds?: number;
   /** A 504 response triggers recursive splitting down to this duration. */
   minSplitSeconds?: number;
+  /** Batch provider. Defaults to Deepgram so existing call sites are unchanged. */
+  provider?: SttBatchProvider;
+  /** Settings for `provider: 'local'` (OpenAI-compatible audio endpoint). */
+  local?: LocalTranscriberOptions;
+  /** Test seam: use this transcriber instead of building one from the options. */
+  transcriber?: BatchTranscriber;
 }
 
 class DeepgramRequestError extends Error {
@@ -44,6 +58,109 @@ const PCM_CHANNELS = 2;
 const PCM_BYTES_PER_SAMPLE = 2;
 const PCM_FRAME_BYTES = PCM_CHANNELS * PCM_BYTES_PER_SAMPLE;
 const PCM_BYTES_PER_SECOND = PCM_SAMPLE_RATE * PCM_FRAME_BYTES;
+
+/** Read an exact PCM byte range without loading the whole track. */
+async function readPcmRange(
+  filePath: string,
+  startByte: number,
+  endByteExclusive: number,
+): Promise<Buffer> {
+  const length = endByteExclusive - startByte;
+  const buffer = Buffer.allocUnsafe(length);
+  const handle = await fs.promises.open(filePath, 'r');
+  try {
+    let read = 0;
+    while (read < length) {
+      const { bytesRead } = await handle.read(buffer, read, length - read, startByte + read);
+      if (bytesRead === 0) break;
+      read += bytesRead;
+    }
+    return read === length ? buffer : buffer.subarray(0, read);
+  } finally {
+    await handle.close();
+  }
+}
+
+async function postDeepgramPcm(
+  apiKey: string,
+  params: URLSearchParams,
+  pcm: Buffer,
+): Promise<any> {
+  const audioStream = Readable.from([pcm]);
+  try {
+    const response = await fetch(
+      `https://api.deepgram.com/v1/listen?${params.toString()}`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Token ${apiKey}`,
+          'Content-Type': 'audio/raw',
+          'Content-Length': pcm.length.toString(),
+        },
+        body: audioStream as any,
+        // @ts-ignore - duplex is required for a streaming Node request body.
+        duplex: 'half',
+      },
+    );
+
+    if (!response.ok) {
+      const errText = await response.text();
+      throw new DeepgramRequestError(response.status, errText);
+    }
+
+    return response.json();
+  } catch (err) {
+    try {
+      (audioStream as any).destroy?.();
+    } catch {}
+    throw err;
+  }
+}
+
+function extractDeepgramSegments(result: any, offsetSeconds: number): TimedSegment[] {
+  const segments: TimedSegment[] = [];
+
+  if (result?.results?.utterances) {
+    for (const utt of result.results.utterances) {
+      const text = utt.transcript?.trim();
+      if (!text) continue;
+      segments.push({
+        start: (utt.start ?? 0) + offsetSeconds,
+        end: (utt.end ?? utt.start ?? 0) + offsetSeconds,
+        text,
+      });
+    }
+  } else if (result?.results?.channels?.[0]?.alternatives?.[0]) {
+    const alt = result.results.channels[0].alternatives[0];
+    const text = alt.transcript?.trim();
+    if (text) {
+      segments.push({
+        start: offsetSeconds,
+        end: offsetSeconds + (result.metadata?.duration || 0),
+        text,
+      });
+    }
+  }
+
+  return segments;
+}
+
+class DeepgramBatchTranscriber implements BatchTranscriber {
+  readonly fingerprint: string;
+  readonly description = 'Deepgram Nova-3';
+
+  constructor(
+    private readonly apiKey: string,
+    private readonly params: URLSearchParams,
+  ) {
+    this.fingerprint = `deepgram:nova-3:${params.toString()}`;
+  }
+
+  async transcribe(pcm: Buffer, offsetSeconds: number): Promise<TimedSegment[]> {
+    const result = await postDeepgramPcm(this.apiKey, this.params, pcm);
+    return extractDeepgramSegments(result, offsetSeconds);
+  }
+}
 
 export interface CharacterTimelineInput {
   /** Absolute wall-clock instant (ms) when this label became active. */
@@ -121,6 +238,7 @@ export class TranscriptionService {
   private chunkSeconds: number;
   private overlapSeconds: number;
   private minSplitSeconds: number;
+  private readonly transcriber: BatchTranscriber;
 
   constructor(apiKey: string, options: TranscriptionServiceOptions = {}) {
     this.apiKey = apiKey;
@@ -137,6 +255,18 @@ export class TranscriptionService {
     if (!Number.isFinite(this.minSplitSeconds) || this.minSplitSeconds <= 0) {
       throw new Error('minSplitSeconds must be a positive number.');
     }
+
+    this.transcriber = options.transcriber ?? this.createTranscriber(apiKey, options);
+  }
+
+  private createTranscriber(
+    apiKey: string,
+    options: TranscriptionServiceOptions,
+  ): BatchTranscriber {
+    if (options.provider === 'local') {
+      return new LocalBatchTranscriber(options.local);
+    }
+    return new DeepgramBatchTranscriber(apiKey, this.buildPcmParams());
   }
 
   /**
@@ -168,8 +298,6 @@ export class TranscriptionService {
       return { srt: '', text: 'No audio captured.', segments: [] };
     }
 
-    const params = this.buildPcmParams();
-
     // Fingerprint the input so checkpoints are never reused after an audio file,
     // speaker label, offset, or chunking configuration changes.
     const fingerprintInput = validTracks.map((track) => {
@@ -191,7 +319,7 @@ export class TranscriptionService {
         chunkSeconds: this.chunkSeconds,
         overlapSeconds: this.overlapSeconds,
         minSplitSeconds: this.minSplitSeconds,
-        requestParams: params.toString(),
+        provider: this.transcriber.fingerprint,
         tracks: fingerprintInput,
       }))
       .digest('hex')
@@ -202,8 +330,9 @@ export class TranscriptionService {
     fs.mkdirSync(progressDir, { recursive: true });
 
     console.log(
-      `[Transcription] Transcribing ${validTracks.length} per-user track(s) with Deepgram Nova-3; ` +
-      `blocks=${this.chunkSeconds}s, overlap=${this.overlapSeconds}s, checkpoints=${progressDir}`,
+      `[Transcription] Transcribing ${validTracks.length} per-user track(s) with ` +
+      `${this.transcriber.description}; blocks=${this.chunkSeconds}s, ` +
+      `overlap=${this.overlapSeconds}s, checkpoints=${progressDir}`,
     );
 
     // Sequential calls limit concurrent API load. Every successful core block
@@ -213,7 +342,6 @@ export class TranscriptionService {
       const trackSegments = await this.transcribeTrackInChunks(
         track,
         offsetSeconds,
-        params,
         progressDir,
         sessionStartedAt,
       );
@@ -223,7 +351,7 @@ export class TranscriptionService {
     segments.sort((a, b) =>
       a.start - b.start || a.end - b.end || a.speaker.localeCompare(b.speaker),
     );
-    console.log(`[Transcription] Got ${segments.length} named segment(s) from Deepgram`);
+    console.log(`[Transcription] Got ${segments.length} named segment(s)`);
 
     return {
       srt: this.toSRT(segments),
@@ -253,7 +381,6 @@ export class TranscriptionService {
   private async transcribeTrackInChunks(
     track: UserTrackInput,
     trackOffsetSeconds: number,
-    params: URLSearchParams,
     progressDir: string,
     sessionStartedAt: number,
   ): Promise<Segment[]> {
@@ -281,7 +408,6 @@ export class TranscriptionService {
         totalBytes,
         startByte,
         endByte,
-        params,
         progressDir,
       );
       trackSegments.push(...blockSegments);
@@ -312,7 +438,6 @@ export class TranscriptionService {
     totalBytes: number,
     coreStartByte: number,
     coreEndByte: number,
-    params: URLSearchParams,
     progressDir: string,
   ): Promise<Segment[]> {
     const checkpointPath = path.join(
@@ -349,7 +474,7 @@ export class TranscriptionService {
     const coreEndSeconds = trackOffsetSeconds + coreEndByte / PCM_BYTES_PER_SECOND;
     const requestOffsetSeconds = trackOffsetSeconds + requestStartByte / PCM_BYTES_PER_SECOND;
 
-    let result: any;
+    let timedSegments: TimedSegment[];
     try {
       const sizeMiB = (requestBytes / 1024 / 1024).toFixed(1);
       console.log(
@@ -357,15 +482,8 @@ export class TranscriptionService {
         `[${(coreStartByte / PCM_BYTES_PER_SECOND).toFixed(1)}s-${(coreEndByte / PCM_BYTES_PER_SECOND).toFixed(1)}s] ` +
         `(${sizeMiB}MiB including overlap)`,
       );
-      result = await this.postToDeepgramStream(
-        fs.createReadStream(track.filePath, {
-          start: requestStartByte,
-          end: requestEndByte - 1,
-        }),
-        requestBytes,
-        params,
-        'audio/raw',
-      );
+      const pcm = await readPcmRange(track.filePath, requestStartByte, requestEndByte);
+      timedSegments = await this.transcriber.transcribe(pcm, requestOffsetSeconds);
     } catch (err) {
       const error = err instanceof Error ? err : new Error(String(err));
       const blockDurationSeconds = (coreEndByte - coreStartByte) / PCM_BYTES_PER_SECOND;
@@ -382,11 +500,11 @@ export class TranscriptionService {
           );
           const left = await this.transcribeRangeWithRecovery(
             track, trackId, trackOffsetSeconds, totalBytes,
-            coreStartByte, midpointByte, params, progressDir,
+            coreStartByte, midpointByte, progressDir,
           );
           const right = await this.transcribeRangeWithRecovery(
             track, trackId, trackOffsetSeconds, totalBytes,
-            midpointByte, coreEndByte, params, progressDir,
+            midpointByte, coreEndByte, progressDir,
           );
 
           // Cache the completed parent range too. Without this, a resumed run
@@ -422,12 +540,12 @@ export class TranscriptionService {
       );
     }
 
-    const parsedSegments = this.extractSegments(
-      result,
-      track.speakerName,
-      requestOffsetSeconds,
-      false,
-    );
+    const parsedSegments: Segment[] = timedSegments.map((segment) => ({
+      speaker: track.speakerName,
+      start: segment.start,
+      end: segment.end,
+      text: segment.text,
+    }));
     // Each block owns a non-overlapping core interval. Use utterance midpoints
     // to assign a boundary-crossing utterance to exactly one block.
     const coreSegments = parsedSegments.filter((segment) => {
@@ -530,42 +648,6 @@ CampaignTermsService.applyToParams(params, campaignTerms);
     return response.json();
   }
 
-
-  private async postToDeepgramStream(
-    audioStream: NodeJS.ReadableStream,
-    fileSize: number,
-    params: URLSearchParams,
-    contentType: string,
-  ): Promise<any> {
-    try {
-      const response = await fetch(
-        `https://api.deepgram.com/v1/listen?${params.toString()}`,
-        {
-          method: 'POST',
-          headers: {
-            'Authorization': `Token ${this.apiKey}`,
-            'Content-Type': contentType,
-            'Content-Length': fileSize.toString(),
-          },
-          body: audioStream as any,
-          // @ts-ignore - duplex is required for a streaming Node request body.
-          duplex: 'half',
-        },
-      );
-
-      if (!response.ok) {
-        const errText = await response.text();
-        throw new DeepgramRequestError(response.status, errText);
-      }
-
-      return response.json();
-    } catch (err) {
-      try {
-        (audioStream as any).destroy?.();
-      } catch {}
-      throw err;
-    }
-  }
 
   private extractSegments(
     result: any,

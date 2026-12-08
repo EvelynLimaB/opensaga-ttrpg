@@ -173,7 +173,51 @@ mostrados de novo.**
 
 ---
 
-## Parte 3 — Primeiro uso no Discord
+## Transcrição: Deepgram ou local (grátis)
+
+A transcrição tem dois caminhos independentes no `.env`:
+
+- `STT_LIVE_PROVIDER` — legendas **ao vivo** durante a gravação (`deepgram` ou `off`).
+- `STT_BATCH_PROVIDER` — transcrição **final**, depois de parar (`deepgram` ou `local`).
+
+O modo `local` conversa com qualquer servidor de áudio compatível com a API da
+OpenAI (`POST {WHISPER_BASE_URL}/audio/transcriptions`): `faster-whisper-server`,
+`whisper.cpp server`, LocalAI, OpenAI e Groq. O servidor precisa estar rodando
+**antes** de usar `/stop`; o bot envia WAV multipart e recebe `verbose_json` com
+segmentos. Nada é enviado para a Deepgram nesse modo.
+
+| Receita | `STT_LIVE_PROVIDER` | `STT_BATCH_PROVIDER` | `WHISPER_*` | `DEEPGRAM_API_KEY` | O que acontece |
+|---|---|---|---|---|---|
+| **Padrão** | `deepgram` | `deepgram` | ignorado | obrigatória | Legendas ao vivo + transcrição final na Deepgram. |
+| **Híbrido** | `deepgram` | `local` | configurado | obrigatória (só para as legendas) | Legendas ao vivo na Deepgram; transcrição final grátis no servidor local. |
+| **Tudo local** | `off` | `local` | configurado | não precisa | Sem legendas ao vivo; gravação e transcrição final funcionam 100% locais. |
+
+> **Atenção:** `STT_LIVE_PROVIDER=off` significa **sem legendas ao vivo** — a
+> sala não recebe as mensagens de legenda durante a sessão. A gravação dos
+> arquivos e a transcrição final continuam normais.
+
+Exemplo de "tudo local" no `.env` (com `faster-whisper-server` na porta 8000):
+
+```dotenv
+STT_LIVE_PROVIDER=off
+STT_BATCH_PROVIDER=local
+WHISPER_BASE_URL=http://127.0.0.1:8000/v1
+WHISPER_MODEL=whisper-1
+WHISPER_API_KEY=
+WHISPER_LANGUAGE=
+```
+
+`WHISPER_LANGUAGE` vazio = autodetecção. `WHISPER_API_KEY` vazio = nenhum
+cabeçalho `Authorization` (servidor puramente local); preencha apenas se o seu
+provedor exigir chave (OpenAI, Groq).
+
+> **Rodando no container:** dentro dele, `127.0.0.1` é o próprio container, não o
+> seu PC. Para alcançar o servidor de whisper na máquina, use
+> `WHISPER_BASE_URL=http://host.containers.internal:8000/v1` (Podman) ou
+> `http://host.docker.internal:8000/v1` (Docker). O `127.0.0.1` do exemplo acima
+> vale quando o bot roda direto com Node, sem container.
+
+## Parte 3 - Primeiro uso no Discord
 
 1. Crie dois canais de **texto** no servidor: clique no **+** ao lado de uma
    categoria → **Canal de texto**.
