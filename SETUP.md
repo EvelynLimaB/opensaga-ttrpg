@@ -1,5 +1,9 @@
 # Instalando o OpenSaga (sem suporte)
 
+O OpenSaga entra no canal de voz da sua mesa, grava a sessão, mostra **legendas ao
+vivo** num canal de texto e, no fim, entrega a **transcrição com o nome de quem
+falou** e um resumo da sessão.
+
 Este guia é para quem **nunca mexeu com Discord bot, Docker ou terminal**. São
 quatro etapas: preparar os arquivos e as contas, criar o bot no site do Discord,
 rodar **um script** no seu computador, e fazer o primeiro teste no servidor.
@@ -36,7 +40,7 @@ rodar **um script** no seu computador, e fazer o primeiro teste no servidor.
 2. **Os arquivos**, todos numa pasta só (sugestão: `C:\OpenSaga`):
    - `opensaga-image.tar` (a imagem do bot, ~753 MB);
    - `setup.ps1` e `.env.example`;
-   - `OpenSaga-GM-Setup-1.2.0.exe` — só se você vai usar mesa de RPG.
+   - `OpenSaga-GM-Setup-1.0.0.exe` — só se você vai usar o app do mestre.
 3. **Conta no Discord** que seja dona do servidor, ou com a permissão
    **Gerenciar Servidor**. Sem isso os comandos `/record` e `/pair` são recusados.
 4. **Conta na Deepgram** (<https://console.deepgram.com>). Tem crédito inicial;
@@ -50,29 +54,26 @@ Tudo sai da mesma página: <https://github.com/EvelynLimaB/opensaga-ttrpg/releas
 
 | Versão | Arquivo | Para quê |
 | --- | --- | --- |
-| `v1.4.0` | `opensaga-setup.zip` | contém `setup.ps1` e `.env.example` |
-| `v1.4.0` | `opensaga-image.tar` | o bot (753 MB) |
-| `v1.2.0-gm-app` | `OpenSaga-GM-Setup-1.2.0.exe` | só para mesas de RPG |
+| `v1.0.0` | `opensaga-setup.zip` | contém `setup.ps1` e `.env.example` |
+| `v1.0.0` | `opensaga-image.tar` | o bot (753 MB) |
+| `v1.0.0-gm-app` | `OpenSaga-GM-Setup-1.0.0.exe` | o app do mestre |
 
 Links diretos:
 
-- setup: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.4.0/opensaga-setup.zip>
-- imagem: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.4.0/opensaga-image.tar>
-- app: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.2.0-gm-app/OpenSaga-GM-Setup-1.2.0.exe>
+- setup: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.0/opensaga-setup.zip>
+- imagem: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.0/opensaga-image.tar>
+- app: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.0-gm-app/OpenSaga-GM-Setup-1.0.0.exe>
 
 **Monte a pasta assim:**
 
 1. Crie a pasta `C:\OpenSaga`.
 2. Baixe o `opensaga-setup.zip`, clique com o botão direito → **Extrair tudo** e
    escolha `C:\OpenSaga` como destino.
-3. Baixe o `opensaga-image.tar` e **mova** para `C:\OpenSaga`. **Não**
-   extraia e não abra o `.tar` — ele é usado como está.
+3. Baixe o `opensaga-image.tar` e **mova** para `C:\OpenSaga`. **Não** extraia e
+   não abra o `.tar` — ele é usado como está.
 
 **Critério:** ao abrir `C:\OpenSaga`, você vê lado a lado `setup.ps1`,
 `.env.example` e `opensaga-image.tar`.
-
-> Os arquivos acima são publicados nessa página de releases. O código-fonte do
-> projeto fica em outro repositório — quem só quer instalar não precisa dele.
 
 ---
 
@@ -185,35 +186,34 @@ mostrados de novo.**
 2. **Conecte-se** ao canal de voz. Depois, num canal de **texto**, digite `/record`
    e **não** aperte Enter ainda: o Discord abre dois campos.
    - escolha o canal de voz na primeira lista;
-   - escolha o nome da mesa na segunda.
+   - escolha o nome da campanha na segunda.
 
-   A forma escrita do comando é `/record channel:<canal> name:<mesa>`; os `<...>`
-   não se digitam — servem só para indicar o que vai ali.
+   A forma escrita do comando é `/record channel:<canal> name:<campanha>`; os
+   `<...>` não se digitam — servem só para indicar o que vai ali.
 
    A segunda lista vem de `RECORD_MEETING_NAMES` no `.env`, que por padrão traz só
-   `UNNAMED-MEETING`. Para usar o nome da sua mesa:
+   `UNNAMED-MEETING`. Para usar o nome da sua campanha:
    1. abra `C:\OpenSaga\.env` com o **Bloco de Notas** (botão direito →
       **Abrir com** → Bloco de Notas);
-   2. troque a linha por `RECORD_MEETING_NAMES=UNNAMED-MEETING,MinhaMesa`
+   2. troque a linha por `RECORD_MEETING_NAMES=UNNAMED-MEETING,MinhaCampanha`
       (vírgula, sem espaço);
    3. salve e rode o `setup.ps1` de novo. O `.env` existente é **preservado** — o
       script só atualiza as três credenciais, e você pode apertar Enter em cada
       uma para manter o valor atual.
 
-   **Critério:** depois de recriar o container, `/record` mostra `MinhaMesa` na
+   **Critério:** depois de recriar o container, `/record` mostra `MinhaCampanha` na
    segunda lista.
 3. Fale normalmente. As legendas aparecem em `#legendas`; a primeira vez pode
    demorar alguns segundos.
 4. Digite `/stop`, escolha o canal de voz na lista e envie. O bot encerra, transcreve
-   e posta o link da gravação e, se a transcrição estiver pronta, o resumo. Os
-   arquivos ficam em `recordings\`.
+   e posta o link da gravação e o resumo. Os arquivos ficam em `recordings\`.
 
 > Se ninguém falar por cerca de **20 minutos**, o bot sai e encerra sozinho. O
 > tempo é configurável em `SILENCE_TIMEOUT_MINUTES` (0 desliga esse limite).
 
-### Ligar o app do GM (opcional, para mesas de RPG)
+### Ligar o app do mestre (opcional)
 
-1. Instale o `OpenSaga-GM-Setup-1.2.0.exe` e abra. Se o Windows mostrar
+1. Instale o `OpenSaga-GM-Setup-1.0.0.exe` e abra. Se o Windows mostrar
    "O Windows protegeu o seu PC", clique em **Mais informações** →
    **Executar assim mesmo**. O app fica na bandeja do sistema, perto do relógio
    (pode estar escondido no **^**).
@@ -252,7 +252,7 @@ antigo continua valendo.
 | Container para logo em seguida | `podman logs --tail 50 opensaga`. Erros comuns: `Missing required env vars` (faltou algo no `.env`) ou token inválido (gere um novo no portal e rode o script de novo). |
 | `/record` não aparece no Discord | Os comandos globais podem levar até ~1 hora para propagar na primeira vez. Reinicie o app do Discord. |
 | `/record` diz que falta permissão | Você precisa ser dono do servidor ou ter **Gerenciar Servidor**, ou receber acesso com `/record-access grant` de um admin. |
-| `/record` não deixa escolher o nome da mesa | A lista vem de `RECORD_MEETING_NAMES` no `.env`. Ajuste, salve e rode o `setup.ps1` de novo (o `.env` é preservado). |
+| `/record` não deixa escolher o nome da campanha | A lista vem de `RECORD_MEETING_NAMES` no `.env`. Ajuste, salve e rode o `setup.ps1` de novo (o `.env` é preservado). |
 | Bot entra mas não grava áudio | Faltou **Connect/Speak** nas permissões do convite; convide de novo com a URL do passo 1.5. |
 | `/pair` diz que faltam permissões | Dê **Manage Channels** e **Manage Webhooks** ao bot, ou crie um canal privado e coloque `CONTROL_CHANNEL_ID=<id>` no `.env`. Para copiar o ID: Configurações do Discord → **Avançado** → ligue **Modo Desenvolvedor**; depois clique com o botão direito no canal → **Copiar ID**. |
 | Já tinha o bot instalado antes desta versão | O convite antigo não dava **Manage Channels**/**Manage Webhooks**. Reconvide com a URL do passo 1.5, ou crie o canal de controle à mão (linha do `/pair` acima). |
@@ -262,7 +262,7 @@ antigo continua valendo.
 ### Onde ficam as coisas
 
 - **`.env`** — configuração e segredos (backups: `.env.bak-<data>`).
-- **`data\`** — estado do bot: agendamentos, DM por servidor, canal de controle e o
+- **`data\`** — estado do bot: personagens, DM por servidor, canal de controle e o
   segredo gerado automaticamente (`data\control-secret`).
 - **`recordings\`** — áudios e transcrições.
 - **Container**: `podman logs --tail 50 opensaga`, `podman restart opensaga`,
