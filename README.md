@@ -95,6 +95,45 @@ it was *applied*.
 Inherited and optional: `/schedule` (standing weekly session) and
 `/test-schedule`.
 
+## Advanced: campaign recap via OpenCode
+
+The bot can generate the recap itself (`RECAP_PROVIDER`), but if you already use
+[OpenCode](https://opencode.ai) you can let it write the ata instead — normally
+better structure and no provider key in the bot. This path runs **on the host**,
+next to the container, and is not installed by `setup.ps1`.
+
+Requirements: `opencode` in `PATH`, authenticated for the Windows user that runs
+the watcher. Nothing else.
+
+```powershell
+# one session: newest with a transcript and no recap.md yet
+powershell -File tools\recap-opencode.ps1
+
+# also post it to #transcrição (uses DISCORD_TOKEN from C:\OpenSaga\.env)
+powershell -File tools\recap-opencode.ps1 -Post
+
+# automatic: watch for new sessions and post
+powershell -File tools\install-recap-task.ps1    # registers it at logon
+```
+
+`tools/recap-prompt.md` is the output contract. The script forces the campaign
+name from `metadata.json`, numbers the scenes and refuses to post a document
+missing required sections.
+
+Model matters more than usual here. Measured on one real 1h session (132 KB SRT,
+13 entities):
+
+| Model | Time | Ata | Entities found | Cost |
+|---|---:|---:|---:|---:|
+| `opencode/hy4-flash-free` | 164 s | 15.5k | 8/13 | free |
+| `opencode/deepseek-v4.1-flash-free` | 259 s | 16.1k | 8/13 | free |
+| `opencode-go/gemini-4-argon` | 69 s | 14.2k | 9/13 | ~0.41 |
+| `opencode-go/gpt-6-luna` | 19 s | 8.4k | 7/13 | paid |
+
+The gemini row is a warning, not a win: its ninth "entity" was an NPC that does
+not exist in the transcript. A recap that invents a character is worse than a
+shorter one, so the default is `hy4-flash-free`.
+
 ## What you need
 
 - A **Discord application + bot token** (free).
