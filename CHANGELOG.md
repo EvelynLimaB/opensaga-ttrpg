@@ -26,6 +26,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - O `/email` do relay de referencia foi removido; a ata usa `/summarize`.
+## [1.0.2] - 2026-12-09
+
+### Changed
+- **Imagem 62% menor.** O build virou multi-stage: o estagio que compila (g++,
+  make, headers) e as devDependencies nao chegam mais a imagem final, que copia
+  apenas `dist/`, `node_modules` de producao e as bibliotecas de runtime
+  (`libopus0`, `libsodium23`). Medido: 773 MB -> 290 MB em disco, 277 MB no tar.
+
+### Docs
+- SETUP: tamanho real do download; avisos de Podman `Running`, UAC/WSL2, PC que
+  nao pode dormir, e `.env` salvo por engano como `.env.txt`; `/pair` agora diz
+  qual linha copiar (`ocrpair:`).
+- O convite inclui **Manage Messages** (inteiro `540142608`), entao a ponte apaga
+  os comandos que processa sem depender de um overwrite de canal.
+- O zip de setup passou a incluir `SETUP.md` e `DISCORD_SETUP.md`.
 ## [Unreleased]
 
 ### Removed
@@ -143,6 +158,21 @@ que antes exigia edição manual de `.env` e passos fora do Discord.
 
 ### Changed
 - O `/email` do relay de referencia foi removido; a ata usa `/summarize`.
+## [1.0.2] - 2026-12-09
+
+### Changed
+- **Imagem 62% menor.** O build virou multi-stage: o estagio que compila (g++,
+  make, headers) e as devDependencies nao chegam mais a imagem final, que copia
+  apenas `dist/`, `node_modules` de producao e as bibliotecas de runtime
+  (`libopus0`, `libsodium23`). Medido: 773 MB -> 290 MB em disco, 277 MB no tar.
+
+### Docs
+- SETUP: tamanho real do download; avisos de Podman `Running`, UAC/WSL2, PC que
+  nao pode dormir, e `.env` salvo por engano como `.env.txt`; `/pair` agora diz
+  qual linha copiar (`ocrpair:`).
+- O convite inclui **Manage Messages** (inteiro `540142608`), entao a ponte apaga
+  os comandos que processa sem depender de um overwrite de canal.
+- O zip de setup passou a incluir `SETUP.md` e `DISCORD_SETUP.md`.
 ## [Unreleased]
 
 ### Fixed

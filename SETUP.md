@@ -40,10 +40,10 @@ rodar **um script** no seu computador, e fazer o primeiro teste no servidor.
      então feche a janela. Se fechar antes, o script falha com um erro de conexão.
    - Se aparecer erro de virtualização desabilitada, veja a tabela de falhas no fim
      deste guia.
-   - Reserve **~5 GB livres** em disco: o download é 737 MB e a imagem ocupa mais
+   - Reserve **~5 GB livres** em disco: o download é 277 MB e a imagem ocupa mais
      que isso depois de carregada.
 2. **Os arquivos**, todos numa pasta só (sugestão: `C:\OpenSaga`):
-   - `opensaga-image.tar` (a imagem do bot, ~737 MB);
+   - `opensaga-image.tar` (a imagem do bot, ~277 MB);
    - `setup.ps1` e `.env.example`;
    - `OpenSaga-GM-Setup-1.0.0.exe` — só se você vai usar o app do mestre.
 3. **Conta no Discord** que seja dona do servidor, ou com a permissão
@@ -59,14 +59,14 @@ Tudo sai da mesma página: <https://github.com/EvelynLimaB/opensaga-ttrpg/releas
 
 | Versão | Arquivo | Para quê |
 | --- | --- | --- |
-| `v1.0.1` | `opensaga-setup.zip` | contém `setup.ps1`, `.env.example` e este guia |
-| `v1.0.1` | `opensaga-image.tar` | o bot (737 MB) |
+| `v1.0.2` | `opensaga-setup.zip` | contém `setup.ps1`, `.env.example` e este guia |
+| `v1.0.2` | `opensaga-image.tar` | o bot (277 MB) |
 | `v1.0.0-gm-app` | `OpenSaga-GM-Setup-1.0.0.exe` | o app do mestre |
 
 Links diretos:
 
-- setup: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.1/opensaga-setup.zip>
-- imagem: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.1/opensaga-image.tar>
+- setup: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.2/opensaga-setup.zip>
+- imagem: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.2/opensaga-image.tar>
 - app: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.0-gm-app/OpenSaga-GM-Setup-1.0.0.exe>
 
 **Monte a pasta assim:**
