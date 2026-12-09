@@ -5,8 +5,11 @@ This checkout may contain both the public OpenSaga repository and legacy/private
 ## Remotes
 
 - `origin` is this repository: `EvelynLimaB/opensaga-ttrpg`.
-- `upstream` is the project OpenSaga was forked from:
-  `The-Yak-Collective/openrecapper`. Read-only reference — do not push there.
+- `openrecapper` is the maintained upstream bot (1.4.0), fetched for
+  cherry-picks: `EvelynLimaB/openrecapper`. Read-only reference — do not push.
+  See `docs/UPSTREAM.md` for the procedure; never merge or rebase the whole fork.
+- `upstream` is the historical origin: `The-Yak-Collective/openrecapper`
+  (stalled at 1.2.0). Read-only reference.
 - `private` is legacy/archived YC deployment history. Treat it as read-only unless the user explicitly asks otherwise.
 
 ## Branching rules
