@@ -221,6 +221,8 @@ async function provisionControlChannel(
             PermissionFlagsBits.SendMessages,
             PermissionFlagsBits.ReadMessageHistory,
             PermissionFlagsBits.ManageWebhooks,
+            // The bridge deletes each command after reading it.
+            PermissionFlagsBits.ManageMessages,
           ],
         },
         {
@@ -377,8 +379,38 @@ export const pairCommand = {
       );
     }
 
-    if (resolveChannelGuildId(channel) !== guildId) {
-      await interaction.reply({
+    // Channels created before 1.0.1 do not grant Manage Messages to the bot, so
+    // the bridge cannot delete the commands it already processed. Repair it here
+    // (needs Manage Channels) instead of making the operator hunt the setting.
+    if (channel.isTextBased() && 'permissionOverwrites' in channel) {
+      const botMember = interaction.guild
+        ? await interaction.guild.members.fetchMe().catch(() => null)
+        : null;
+      const textChannel = channel as TextChannel;
+      const overwrite = botMember
+        ? textChannel.permissionOverwrites.cache.get(botMember.id)
+        : undefined;
+
+      if (botMember && !overwrite?.allow.has(PermissionFlagsBits.ManageMessages)) {
+        try {
+          await textChannel.permissionOverwrites.edit(botMember.id, {
+            ManageMessages: true,
+          });
+          notes.push(
+            'Gave the bot **Manage Messages** in the control channel so processed commands are deleted.',
+            '',
+          );
+        } catch (err) {
+          console.error('[PAIR] Could not grant Manage Messages in the control channel:', err);
+          notes.push(
+            '⚠️ Could not grant **Manage Messages** in the control channel; processed commands will pile up until you add it manually.',
+            '',
+          );
+        }
+      }
+    }
+
+    if (resolveChannelGuildId(channel) !== guildId) {      await interaction.reply({
         content: `The control channel \`${channelId}\` does not belong to this server, so a code generated here would not work. Run \`/pair\` in the server that owns the control channel.`,
         flags: MessageFlags.Ephemeral,
       });

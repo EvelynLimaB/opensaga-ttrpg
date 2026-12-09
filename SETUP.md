@@ -336,6 +336,7 @@ antigo continua valendo.
 | `/record` não deixa escolher o nome da campanha | A lista vem de `RECORD_MEETING_NAMES` no `.env`. Ajuste, salve e rode o `setup.ps1` de novo (o `.env` é preservado). |
 | Bot entra mas não grava áudio | Faltou **Connect/Speak** nas permissões do convite; convide de novo com a URL do passo 1.5. |
 | `/pair` diz que faltam permissões | Dê **Manage Channels** e **Manage Webhooks** ao bot, ou crie um canal privado e coloque `CONTROL_CHANNEL_ID=<id>` no `.env`. Para copiar o ID: Configurações do Discord → **Avançado** → ligue **Modo Desenvolvedor**; depois clique com o botão direito no canal → **Copiar ID**. |
+| Mensagens se acumulam em `#opensaga-control` | O bot não consegue apagar os comandos que já processou. Rode `/pair` de novo (ele concede **Manage Messages** no canal), ou dê essa permissão ao bot naquele canal manualmente. |
 | Já tinha o bot instalado antes desta versão | O convite antigo não dava **Manage Channels**/**Manage Webhooks**. Reconvide com a URL do passo 1.5, ou crie o canal de controle à mão (linha do `/pair` acima). |
 | Bot some depois de reiniciar o PC | Ative **Start at login** no Podman Desktop (Parte 2, passo 5). |
 | Quero ver/editar a configuração | Abra `.env` com o Bloco de Notas e edite. Depois rode o `setup.ps1` de novo: ele faz backup (`.env.bak-<data>`), mantém o que você mudou e só reescreve as três credenciais. |

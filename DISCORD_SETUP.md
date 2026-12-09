@@ -37,6 +37,7 @@ The bot needs these permissions:
 | Read Message History | Context for the transcript channel |
 | Manage Channels | `/pair` creates the private `#opensaga-control` channel |
 | Manage Webhooks | `/pair` creates the webhook inside that channel |
+| Manage Messages | `/pair` grants it in the control channel so the bot can delete each processed command |
 
 **Permission integer:** `3263488` — View Channel, Connect, Speak, Send Messages,
 Attach Files, Embed Links, Read Message History. This is enough to record.
