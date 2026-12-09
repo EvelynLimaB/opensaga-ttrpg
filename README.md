@@ -168,7 +168,7 @@ Base integer `3263488`: View Channel, Send Messages, Read Message History, Attac
 Files, Embed Links, Connect, Speak.
 
 For `/pair` to provision the control channel and its webhook, add **Manage
-Channels** + **Manage Webhooks** — integer `540134416`. Whoever runs `/pair` also
+Channels** + **Manage Webhooks** + **Manage Messages** — integer `540142608`. Whoever runs `/pair` also
 needs **Manage Server**.
 
 ## Releases

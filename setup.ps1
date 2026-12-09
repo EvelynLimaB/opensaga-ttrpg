@@ -334,7 +334,7 @@ Write-Host 'Pronto. Proximos passos:' -ForegroundColor Cyan
 Write-Host "  1. Convide o bot: Developer Portal > OAuth2 > URL Generator,"
 Write-Host '     escopos bot + applications.commands, permissoes:'
 Write-Host '     View Channels, Send Messages, Read Message History, Attach Files, Embed Links,'
-Write-Host '     Manage Channels, Manage Webhooks, Connect, Speak.'
+Write-Host '     Manage Channels, Manage Webhooks, Manage Messages, Connect, Speak.'
 $captionsChannel = Get-EnvValue $envPath 'LIVE_CAPTIONS_CHANNEL_NAME'
 $transcriptChannel = Get-EnvValue $envPath 'TRANSCRIPT_CHANNEL_NAME'
 if (-not $captionsChannel) { $captionsChannel = 'legendas' }

@@ -37,12 +37,12 @@ The bot needs these permissions:
 | Read Message History | Context for the transcript channel |
 | Manage Channels | `/pair` creates the private `#opensaga-control` channel |
 | Manage Webhooks | `/pair` creates the webhook inside that channel |
-| Manage Messages | `/pair` grants it in the control channel so the bot can delete each processed command |
+| Manage Messages | Required: the bot deletes each processed hotkey message from the control channel |
 
 **Permission integer:** `3263488` — View Channel, Connect, Speak, Send Messages,
 Attach Files, Embed Links, Read Message History. This is enough to record.
 
-**Permission integer with `/pair` provisioning:** `540134416` — the same set plus
+**Permission integer with `/pair` provisioning:** `540142608` — the same set plus
 **Manage Channels** and **Manage Webhooks**. Use this one if you want `/pair` to
 create the GM control channel and its webhook automatically. Without them,
 `/pair` cannot produce a code yet: create the private channel by hand, set
@@ -61,7 +61,7 @@ create the GM control channel and its webhook automatically. Without them,
    includes Manage Channels + Manage Webhooks, i.e. `/pair` provisioning):
 
 ```
-https://discord.com/api/oauth2/authorize?client_id=YOUR_CLIENT_ID&permissions=540134416&scope=bot%20applications.commands
+https://discord.com/api/oauth2/authorize?client_id=YOUR_CLIENT_ID&permissions=540142608&scope=bot%20applications.commands
 ```
 
 4. Replace `YOUR_CLIENT_ID` with your Application ID
