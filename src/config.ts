@@ -189,7 +189,9 @@ export const Config = {
   CHARACTER_DM_USER_IDS: characterDmUserIds,
   // Control bridge: a trusted local app posts HMAC-signed commands to a private
   // channel so the GM can switch labels with a hotkey without Discord latency.
-  // Both must be set for the feature to start; empty = disabled.
+  // Both are OPTIONAL: /pair provisions the private channel when
+  // CONTROL_CHANNEL_ID is unset, and a missing CONTROL_SECRET is generated at
+  // boot into data/control-secret. Set either one only to override.
   CONTROL_CHANNEL_ID: process.env.CONTROL_CHANNEL_ID || '',
   CONTROL_SECRET: process.env.CONTROL_SECRET || '',
   // Discord text channels used by live RPG presentation. Names are configurable.

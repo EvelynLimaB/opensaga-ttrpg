@@ -5,6 +5,27 @@ All notable changes to OpenSaga are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-08
+
+### Fixed
+- **Atalhos ignorados**: remover o intent privilegiado `MessageContent` junto com o
+  Grapevine tambem silenciou a ponte de controle, que le o comando assinado do corpo
+  da mensagem. Sem o intent o conteudo chega vazio e o comando era descartado sem log.
+  O intent voltou, e a ponte avisa quando recebe um comando vazio.
+- **Status de entrega**: o `delivery-status.json` era gravado como `delivered` antes
+  de tentar enviar o audio. Agora o status e decidido depois dos envios, e audio
+  grande ou que falhou aparece como `partial`.
+- **Transcricao vazia**: provedor que responde sem segmentos para mais de um minuto
+  de audio agora falha, em vez de gravar transcricao vazia como sucesso.
+- **`RECAP_PROVIDER` invalido** e recusado no boot; `RECAP_MAX_CHARS` e
+  `RECAP_TIMEOUT_MS` caem no padrao quando o valor nao e inteiro positivo.
+- **`/stop`** anuncia o canal que realmente recebe os resultados.
+- Health-check sonda o endpoint de whisper e o de recap quando sao eles que serao
+  usados; o probe do relay so roda com `RECAP_PROVIDER=relay`.
+- Falha ao escrever artefatos e sessao sem destino agora geram aviso no canal/log.
+
+### Changed
+- O `/email` do relay de referencia foi removido; a ata usa `/summarize`.
 ## [Unreleased]
 
 ### Removed
@@ -101,6 +122,27 @@ que antes exigia edição manual de `.env` e passos fora do Discord.
 - Changelog passa a incluir a entrada 1.3.0 e a nota sobre as versões que nunca
   foram registradas.
 
+## [1.0.1] - 2026-12-08
+
+### Fixed
+- **Atalhos ignorados**: remover o intent privilegiado `MessageContent` junto com o
+  Grapevine tambem silenciou a ponte de controle, que le o comando assinado do corpo
+  da mensagem. Sem o intent o conteudo chega vazio e o comando era descartado sem log.
+  O intent voltou, e a ponte avisa quando recebe um comando vazio.
+- **Status de entrega**: o `delivery-status.json` era gravado como `delivered` antes
+  de tentar enviar o audio. Agora o status e decidido depois dos envios, e audio
+  grande ou que falhou aparece como `partial`.
+- **Transcricao vazia**: provedor que responde sem segmentos para mais de um minuto
+  de audio agora falha, em vez de gravar transcricao vazia como sucesso.
+- **`RECAP_PROVIDER` invalido** e recusado no boot; `RECAP_MAX_CHARS` e
+  `RECAP_TIMEOUT_MS` caem no padrao quando o valor nao e inteiro positivo.
+- **`/stop`** anuncia o canal que realmente recebe os resultados.
+- Health-check sonda o endpoint de whisper e o de recap quando sao eles que serao
+  usados; o probe do relay so roda com `RECAP_PROVIDER=relay`.
+- Falha ao escrever artefatos e sessao sem destino agora geram aviso no canal/log.
+
+### Changed
+- O `/email` do relay de referencia foi removido; a ata usa `/summarize`.
 ## [Unreleased]
 
 ### Fixed

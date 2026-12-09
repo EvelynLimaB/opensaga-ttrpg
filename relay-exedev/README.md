@@ -85,26 +85,6 @@ Response:
   hard cap, i.e. the returned text is cut off. The bot uses this to warn the
   channel that the summary is incomplete.
 
-### `POST /email`
-
-Requires `X-Relay-Token` header.
-
-Request body:
-
-```json
-{ "to": "...", "subject": "...", "body": "..." }
-```
-
-- `to` and `subject` are required; `body` defaults to an empty string.
-- Recipient must be you, a teammate, or someone who has logged into the
-  shared exe.dev VM (anti-spam), and sends are rate-limited.
-
-Response:
-
-```json
-{ "ok": true }
-```
-
 ## Deployment note (this host)
 
 On this host, the **live** relay does not currently run from this repo copy —

@@ -54,14 +54,14 @@ Tudo sai da mesma página: <https://github.com/EvelynLimaB/opensaga-ttrpg/releas
 
 | Versão | Arquivo | Para quê |
 | --- | --- | --- |
-| `v1.0.0` | `opensaga-setup.zip` | contém `setup.ps1` e `.env.example` |
-| `v1.0.0` | `opensaga-image.tar` | o bot (753 MB) |
+| `v1.0.1` | `opensaga-setup.zip` | contém `setup.ps1` e `.env.example` |
+| `v1.0.1` | `opensaga-image.tar` | o bot (753 MB) |
 | `v1.0.0-gm-app` | `OpenSaga-GM-Setup-1.0.0.exe` | o app do mestre |
 
 Links diretos:
 
-- setup: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.0/opensaga-setup.zip>
-- imagem: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.0/opensaga-image.tar>
+- setup: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.1/opensaga-setup.zip>
+- imagem: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.1/opensaga-image.tar>
 - app: <https://github.com/EvelynLimaB/opensaga-ttrpg/releases/download/v1.0.0-gm-app/OpenSaga-GM-Setup-1.0.0.exe>
 
 **Monte a pasta assim:**

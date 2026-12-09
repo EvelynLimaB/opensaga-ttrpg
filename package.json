@@ -1,6 +1,6 @@
 {
   "name": "opensaga",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "OpenSaga: TTRPG session recorder for Discord - live captions, character-labeled transcripts and campaign recaps.",
   "license": "MIT",
   "repository": {

@@ -22,7 +22,7 @@
   Descreve o que seria feito (inclusive os comandos podman) e sai sem executar.
 
 .PARAMETER ImageTag
-  Imagem a usar. Padrao: opensaga:1.0.0 (ou a tag encontrada no .tar).
+  Imagem a usar. Padrao: opensaga:1.0.1 (ou a tag encontrada no .tar).
 
 .PARAMETER ContainerName
   Nome do container. Padrao: opensaga.
@@ -37,7 +37,7 @@
 param(
   [switch]$Help,
   [switch]$WhatIf,
-  [string]$ImageTag = 'opensaga:1.0.0',
+  [string]$ImageTag = 'opensaga:1.0.1',
   [string]$ContainerName = 'opensaga'
 )
 
