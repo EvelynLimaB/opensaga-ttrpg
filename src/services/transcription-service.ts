@@ -58,6 +58,8 @@ const PCM_CHANNELS = 2;
 const PCM_BYTES_PER_SAMPLE = 2;
 const PCM_FRAME_BYTES = PCM_CHANNELS * PCM_BYTES_PER_SAMPLE;
 const PCM_BYTES_PER_SECOND = PCM_SAMPLE_RATE * PCM_FRAME_BYTES;
+/** Audio longer than this with zero segments means STT failed, not silence. */
+const MIN_USABLE_AUDIO_SECONDS = 60;
 
 /** Read an exact PCM byte range without loading the whole track. */
 async function readPcmRange(
@@ -259,6 +261,11 @@ export class TranscriptionService {
     this.transcriber = options.transcriber ?? this.createTranscriber(apiKey, options);
   }
 
+  /** Human-readable provider name for logs and delivery messages. */
+  get transcriberDescription(): string {
+    return this.transcriber.description;
+  }
+
   private createTranscriber(
     apiKey: string,
     options: TranscriptionServiceOptions,
@@ -352,6 +359,24 @@ export class TranscriptionService {
       a.start - b.start || a.end - b.end || a.speaker.localeCompare(b.speaker),
     );
     console.log(`[Transcription] Got ${segments.length} named segment(s)`);
+
+    // A provider that returns no utterances for a long recording is a failure,
+    // not a valid empty session: report it so the existing transcription-failed
+    // path preserves the audio and alerts the channel.
+    const totalAudioBytes = validTracks.reduce(
+      (sum, track) => sum + fs.statSync(track.filePath).size,
+      0,
+    );
+    if (
+      segments.length === 0 &&
+      totalAudioBytes > MIN_USABLE_AUDIO_SECONDS * PCM_BYTES_PER_SECOND
+    ) {
+      const durationSec = Math.round(totalAudioBytes / PCM_BYTES_PER_SECOND);
+      throw new Error(
+        `${this.transcriber.description} returned 0 segments for ${durationSec}s of audio; ` +
+          'refusing to treat an empty transcription as success.',
+      );
+    }
 
     return {
       srt: this.toSRT(segments),
@@ -608,6 +633,17 @@ CampaignTermsService.applyToParams(params, campaignTerms);
     console.log(`[Transcription] Got ${segments.length} segments from Deepgram`);
 
     segments.sort((a, b) => a.start - b.start);
+
+    if (
+      segments.length === 0 &&
+      stats.size > MIN_USABLE_AUDIO_SECONDS * PCM_BYTES_PER_SECOND
+    ) {
+      const durationSec = Math.round(stats.size / PCM_BYTES_PER_SECOND);
+      throw new Error(
+        `${this.transcriber.description} returned 0 segments for ${durationSec}s of audio; ` +
+          'refusing to treat an empty transcription as success.',
+      );
+    }
 
     return {
       srt: this.toSRT(segments),

@@ -70,6 +70,46 @@ function parseSttBatchProvider(value: string | undefined): SttBatchProvider {
   return 'deepgram';
 }
 
+export type RecapProviderSetting = 'off' | 'relay' | 'openai';
+
+/**
+ * Validate RECAP_PROVIDER. Unlike the STT providers above, an unknown recap
+ * value is an error: silently disabling the ata was the bug this guards.
+ * `openai-compatible` is kept as an alias for backwards compatibility.
+ */
+export function parseRecapProviderSetting(
+  raw: string | undefined,
+): RecapProviderSetting {
+  const value = (raw || '').trim().toLowerCase();
+  if (value === '' || value === 'off') return 'off';
+  if (value === 'relay') return 'relay';
+  if (value === 'openai' || value === 'openai-compatible') return 'openai';
+  throw new Error(
+    `Invalid RECAP_PROVIDER "${raw}"; expected one of: off|relay|openai.`,
+  );
+}
+
+/**
+ * Parse a positive integer env var. `parseInt` alone accepts "abc" as NaN,
+ * which then poisons Math.max/Math.min downstream; fall back to the default
+ * and say so.
+ */
+export function parsePositiveInt(
+  value: string | undefined,
+  fallback: number,
+  name: string,
+): number {
+  if (value === undefined || value.trim() === '') return fallback;
+  const parsed = Number(value.trim());
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    console.warn(
+      `[Config] Invalid ${name} "${value}"; expected a positive integer. Using default ${fallback}.`,
+    );
+    return fallback;
+  }
+  return parsed;
+}
+
 export const Config = {
   DISCORD_TOKENS: tokens,
   // Primary token — kept so existing single-token call sites
@@ -112,9 +152,9 @@ export const Config = {
   // Language of the ata's prose (headings stay fixed).
   RECAP_LANGUAGE: process.env.RECAP_LANGUAGE || 'pt-BR',
   // Max characters per map/reduce input; larger transcripts are chunked.
-  RECAP_MAX_CHARS: parseInt(process.env.RECAP_MAX_CHARS || '12000', 10),
+  RECAP_MAX_CHARS: parsePositiveInt(process.env.RECAP_MAX_CHARS, 12000, 'RECAP_MAX_CHARS'),
   // Per-request timeout for the recap provider.
-  RECAP_TIMEOUT_MS: parseInt(process.env.RECAP_TIMEOUT_MS || '120000', 10),
+  RECAP_TIMEOUT_MS: parsePositiveInt(process.env.RECAP_TIMEOUT_MS, 120000, 'RECAP_TIMEOUT_MS'),
   // Relay service used by the `relay` recap provider. If RELAY_TOKEN is unset
   // the bot still records and transcribes; the ata is simply skipped.
   RELAY_URL: process.env.RELAY_URL || 'http://127.0.0.1:8787',
@@ -210,4 +250,22 @@ export function validateConfig() {
     sttLiveProvider: Config.STT_LIVE_PROVIDER,
     sttBatchProvider: Config.STT_BATCH_PROVIDER,
   });
+
+  const recapProvider = parseRecapProviderSetting(Config.RECAP_PROVIDER);
+
+  // A selected recap provider without credentials is not fatal: recording and
+  // transcription continue, but the ata will be skipped. Say so at boot and
+  // again in the delivery message (see WorkerManager).
+  if (recapProvider === 'relay' && (!Config.RELAY_TOKEN || !Config.RELAY_URL)) {
+    console.warn(
+      '[Config] RECAP_PROVIDER=relay but RELAY_TOKEN and/or RELAY_URL is not set; ' +
+        'campaign recaps will be skipped. Recording and transcription continue.',
+    );
+  }
+  if (recapProvider === 'openai' && (!Config.RECAP_BASE_URL || !Config.RECAP_MODEL)) {
+    console.warn(
+      '[Config] RECAP_PROVIDER=openai but RECAP_BASE_URL and/or RECAP_MODEL is not set; ' +
+        'campaign recaps will be skipped. Recording and transcription continue.',
+    );
+  }
 }

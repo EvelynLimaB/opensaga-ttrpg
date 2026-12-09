@@ -6,7 +6,7 @@ import {
 } from 'discord.js';
 import { WorkerManager } from '../services/worker-manager';
 import { hasRecordPermission } from '../services/record-permission-store';
-import { getSummaryChannelForGuild } from '../services/summary-channel-store';
+import { resolveDeliveryDestination } from '../services/delivery-destination';
 
 export const stopCommand = {
   data: new SlashCommandBuilder()
@@ -63,10 +63,13 @@ export const stopCommand = {
 
     try {
       const result = await manager.stopRecording(targetChannelId);
-      const summaryChannelId = getSummaryChannelForGuild(interaction.guild.id);
-      const destination = summaryChannelId ? `in <#${summaryChannelId}>` : 'here';
+      const destination = await resolveDeliveryDestination(
+        interaction.client,
+        interaction.guild.id,
+        session.textChannelId,
+      );
       await interaction.editReply(
-        `⏹️ Recording stopped in <#${targetChannelId}>. Transcribing ${result.fileCount} audio stream(s)... Results will be posted ${destination}.`
+        `⏹️ Recording stopped in <#${targetChannelId}>. Transcribing ${result.fileCount} audio stream(s)... Results will be posted in <#${destination.channelId}>.`
       );
     } catch (error) {
       console.error('[Command:/stop] Failed to stop recording:', error);

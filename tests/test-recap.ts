@@ -299,7 +299,16 @@ async function testOpenAiAdapter(): Promise<void> {
   assert(parseRecapProvider('off') === 'off', 'off not parsed');
   assert(parseRecapProvider('RELAY') === 'relay', 'relay not parsed');
   assert(parseRecapProvider('openai') === 'openai', 'openai not parsed');
-  assert(parseRecapProvider('nonsense') === 'off', 'unknown provider must disable recaps');
+  assert(parseRecapProvider('openai-compatible') === 'openai', 'alias not parsed');
+  assert(parseRecapProvider('') === 'off', 'empty provider must be off');
+
+  let rejected = false;
+  try {
+    parseRecapProvider('nonsense');
+  } catch {
+    rejected = true;
+  }
+  assert(rejected, 'unknown provider must be rejected, not silently disabled');
 
   console.log('✅ recap provider: openai-compatible request, auth, retry and truncation');
 }

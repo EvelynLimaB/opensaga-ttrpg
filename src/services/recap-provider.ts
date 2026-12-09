@@ -1,4 +1,4 @@
-import { Config } from '../config';
+import { Config, parseRecapProviderSetting, RecapProviderSetting } from '../config';
 import { RelayClient } from './relay-client';
 
 /**
@@ -13,7 +13,7 @@ import { RelayClient } from './relay-client';
  * Errors never escape as fatal: callers treat a failed recap as a warning.
  */
 
-export type RecapProviderKind = 'off' | 'relay' | 'openai';
+export type RecapProviderKind = RecapProviderSetting;
 
 export interface RecapCompletionRequest {
   system: string;
@@ -68,12 +68,13 @@ export class RecapProviderHttpError extends Error {
   }
 }
 
-/** `off` unless explicitly `relay` or `openai`; unknown values are disabled. */
+/**
+ * Resolve RECAP_PROVIDER. An unknown value is a configuration error (the old
+ * behaviour silently disabled the ata); callers at boot turn this into a clear
+ * failure before any recording starts.
+ */
 export function parseRecapProvider(raw: string | undefined): RecapProviderKind {
-  const value = (raw || '').trim().toLowerCase();
-  if (value === 'relay') return 'relay';
-  if (value === 'openai' || value === 'openai-compatible') return 'openai';
-  return 'off';
+  return parseRecapProviderSetting(raw);
 }
 
 function normalizeBaseUrl(baseUrl: string): string {

@@ -90,7 +90,13 @@ export async function triggerScheduledRecording(id: string): Promise<string> {
     if (err instanceof NoRecorderAvailableError) {
       const msg = `⚠️ Scheduled recording "${callName}" skipped — all recorder bots are busy in this server.`;
       console.warn(`[Scheduler] ${msg}`);
-      await textChannel.send(msg).catch(() => {});
+      await textChannel.send(msg).catch((err) => {
+        console.error(
+          `[Scheduler] Failed to post the no-recorder notice for "${schedule.name}" [${schedule.id}] ` +
+            `to channel ${textChannelId}:`,
+          err,
+        );
+      });
       return msg;
     }
     if (err instanceof AlreadyRecordingError) {

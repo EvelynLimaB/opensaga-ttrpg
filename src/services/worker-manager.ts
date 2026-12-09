@@ -5,7 +5,7 @@ import { buildRecapShort, chunkDiscordText } from './recap-format';
 import { LiveTranscriptionService } from './live-transcription-service';
 import { CharacterModeService, CharacterTimelineEntry, SpeakerPresentation } from './character-mode-service';
 import { RecorderPool, RecorderLease, NoRecorderAvailableError } from './recorder-pool';
-import { Config } from '../config';
+import { Config, parseRecapProviderSetting } from '../config';
 import { TextChannel, MessageCreateOptions } from 'discord.js';
 import path from 'path';
 import fs from 'fs';
@@ -16,9 +16,13 @@ import { runPostProcess } from './session-postprocess';
 import { beginSessionStop, SessionStopResult } from './session-stop';
 import {
   AudioDelivery,
+  DeliveryReason,
   shouldWarnAudioIncomplete,
   writeDeliveryStatus,
 } from './delivery-status';
+import {
+  resolveDeliveryDestination,
+} from './delivery-destination';
 
 export interface RecordingSession {
   guildId: string;
@@ -90,6 +94,8 @@ interface DeliveryArtifacts {
   transcriptionFailed: boolean;
   transcriptionError?: string;
   recapWarning: string;
+  transcriberDescription: string;
+  artifactWarning: string;
 }
 
 /**
@@ -472,39 +478,21 @@ export class WorkerManager {
     const client = getClient();
 
     // Final RPG transcript delivery belongs in the dedicated #transcrição channel.
-    // Keep the existing summary-channel override as the fallback for installations
-    // that do not have the dedicated RPG channel.
-    const { getSummaryChannelForGuild } = require('./summary-channel-store');
-    let targetChannelId = session.textChannelId;
-    let dedicatedTranscriptFound = false;
-    try {
-      const transcriptChannel = await this.findGuildTextChannel(
-        session.guildId,
-        Config.TRANSCRIPT_CHANNEL_NAME,
-      );
-      if (transcriptChannel) {
-        targetChannelId = transcriptChannel.id;
-        dedicatedTranscriptFound = true;
-      }
-    } catch (err) {
-      console.error('[WorkerManager] Could not resolve dedicated transcript channel:', err);
-    }
-
-    if (!dedicatedTranscriptFound) {
-      try {
-        const overrideId = getSummaryChannelForGuild(session.guildId);
-        if (overrideId) targetChannelId = overrideId;
-      } catch (err) {
-        console.error('[WorkerManager] Could not read summary channel override:', err);
-      }
-    }
+    // Final transcript delivery: #transcrição first, then the legacy
+    // /set-summary-channel override, then the channel /record was used in.
+    // The same resolver backs /stop's confirmation message.
+    const destination = await resolveDeliveryDestination(
+      client,
+      session.guildId,
+      session.textChannelId,
+    );
 
     let textChannel: any;
     try {
-      textChannel = await client.channels.fetch(targetChannelId);
+      textChannel = await client.channels.fetch(destination.channelId);
     } catch (err) {
       console.error('[WorkerManager] Could not fetch final transcript channel, falling back to record channel:', err);
-      if (targetChannelId !== session.textChannelId) {
+      if (destination.channelId !== session.textChannelId) {
         try {
           textChannel = await client.channels.fetch(session.textChannelId);
         } catch (err2) {
@@ -628,6 +616,18 @@ export class WorkerManager {
     let recapText: string | null = null;
     let recapTruncated = false;
     let recapWarning = '';
+    const artifactWriteErrors: string[] = [];
+    const writeArtifact = (filePath: string, data: string): boolean => {
+      try {
+        fs.writeFileSync(filePath, data);
+        return true;
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error(`[WorkerManager] Failed to write ${filePath}:`, err);
+        artifactWriteErrors.push(`${filePath} (${message})`);
+        return false;
+      }
+    };
 
     if (transcript.ok) {
       transcriptText = transcript.text;
@@ -639,9 +639,9 @@ export class WorkerManager {
       srtPath = path.join(sessionDir, 'transcript.srt');
       txtPath = path.join(sessionDir, 'transcript.txt');
       metadataPath = path.join(sessionDir, 'metadata.json');
-      fs.writeFileSync(srtPath, transcriptSrt);
-      fs.writeFileSync(txtPath, rosterHeader + transcriptText);
-      fs.writeFileSync(metadataPath, JSON.stringify({
+      writeArtifact(srtPath, transcriptSrt);
+      writeArtifact(txtPath, rosterHeader + transcriptText);
+      writeArtifact(metadataPath, JSON.stringify({
         guildId: session.guildId,
         channelId: session.channelId,
         callName: session.callName,
@@ -676,11 +676,20 @@ export class WorkerManager {
           recapText = generated.markdown;
           recapTruncated = generated.truncated;
           recapPath = path.join(sessionDir, 'recap.md');
-          fs.writeFileSync(recapPath, recapText);
+          writeArtifact(recapPath, recapText);
           console.log(`[WorkerManager] Recap saved to ${recapPath}`);
         } catch (err) {
           recapWarning = '⚠️ Campaign recap failed; transcript and audio are still available.';
           console.error('[WorkerManager] Recap generation failed:', err);
+        }
+      } else {
+        const recapSetting = parseRecapProviderSetting(Config.RECAP_PROVIDER);
+        if (recapSetting !== 'off') {
+          recapWarning =
+            `⚠️ Campaign recap was not generated: RECAP_PROVIDER=${recapSetting} is selected but its credentials are incomplete.`;
+          console.warn(
+            `[WorkerManager] Skipping recap for ${sessionDir}: RECAP_PROVIDER=${recapSetting} is not fully configured.`,
+          );
         }
       }
     } else {
@@ -690,7 +699,7 @@ export class WorkerManager {
       transcriptText = `Transcription failed. Audio is stored in this session directory: ${sessionDir}`;
       transcriptSrt = '';
       const markerPath = path.join(sessionDir, 'transcription-failed.txt');
-      fs.writeFileSync(
+      writeArtifact(
         markerPath,
         [
           `Transcription failed for ${session.callName}`,
@@ -701,11 +710,10 @@ export class WorkerManager {
           ...(audioParts.length === 0 && !legacyRecording ? ['  (none)'] : []),
           `Time: ${new Date().toISOString()}`,
           `Error: ${transcriptionError}`,
-        ].join('\n') + '\n',
-        'utf8'
+        ].join('\n') + '\n'
       );
       metadataPath = path.join(sessionDir, 'metadata.json');
-      fs.writeFileSync(metadataPath, JSON.stringify({
+      writeArtifact(metadataPath, JSON.stringify({
         guildId: session.guildId,
         channelId: session.channelId,
         callName: session.callName,
@@ -730,6 +738,11 @@ export class WorkerManager {
       console.error(`[WorkerManager] Transcription failed after retry; marker saved to ${markerPath}`);
     }
 
+    const artifactWarning = artifactWriteErrors.length > 0
+      ? `⚠️ Could not write ${artifactWriteErrors.length} artifact file(s) to disk: ${artifactWriteErrors.join('; ')}. ` +
+        `The audio is preserved at \`${sessionDir}\`.`
+      : '';
+
     return {
       sessionDir,
       combinedWavPath,
@@ -749,6 +762,8 @@ export class WorkerManager {
       transcriptionFailed,
       transcriptionError,
       recapWarning,
+      transcriberDescription: transcriptionService.transcriberDescription,
+      artifactWarning,
     };
   }
 
@@ -880,7 +895,7 @@ export class WorkerManager {
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         if (attempt > 1) {
-          console.log('[WorkerManager] Retrying per-user Deepgram transcription after backoff');
+          console.log(`[WorkerManager] Retrying per-user ${transcriptionService.transcriberDescription} transcription after backoff`);
           await WorkerManager.sleep(10_000);
         }
         return {
@@ -893,7 +908,7 @@ export class WorkerManager {
         };
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        console.error(`[WorkerManager] Per-user Deepgram transcription attempt ${attempt}/2 failed for ${sessionDir}:`, err);
+        console.error(`[WorkerManager] Per-user ${transcriptionService.transcriberDescription} transcription attempt ${attempt}/2 failed for ${sessionDir}:`, err);
         if (attempt === 2) return { ok: false, error: msg };
       }
     }
@@ -942,7 +957,7 @@ export class WorkerManager {
     ].filter(Boolean);
 
     if (artifacts.transcriptionFailed) {
-      warnings.unshift(`⚠️ Deepgram transcription failed after retry; audio is preserved at \`${artifacts.sessionDir}\`.`);
+      warnings.unshift(`⚠️ ${artifacts.transcriberDescription} transcription failed after retry; audio is preserved at \`${artifacts.sessionDir}\`.`);
     }
 
     // Small text artifacts ride with the main message; the (potentially large)
@@ -975,8 +990,10 @@ export class WorkerManager {
     }
 
     // The bot only knows the container path; the operator sees the host folder.
-    const relativeDir = artifacts.sessionDir.replace(/^.*\/recordings\/?/, '');
-    const filesNote = relativeDir && relativeDir !== artifacts.sessionDir
+    // Normalise separators first so a Windows RECORDINGS_DIR also matches.
+    const normalizedSessionDir = artifacts.sessionDir.replace(/\\/g, '/');
+    const relativeDir = normalizedSessionDir.replace(/^.*\/recordings\/?/, '');
+    const filesNote = relativeDir && relativeDir !== normalizedSessionDir
       ? `\n\n**Files:** \`recordings/${relativeDir}\` (in the container: \`${artifacts.sessionDir}\`)`
       : `\n\n**Files are stored on the server:** ${artifacts.sessionDir}`;
 
@@ -987,65 +1004,119 @@ export class WorkerManager {
       `**Speakers:** ${artifacts.speakerCount}\n` +
       `**Requested by:** <@${session.requesterId}>${filesNote}${warningNote}`;
 
-    const target = textChannel?.isTextBased?.()
+    let target: any = textChannel?.isTextBased?.()
       ? textChannel
       : (console.warn('[WorkerManager] Text channel not available, falling back to DM'),
          await client.users.fetch(session.requesterId).catch((err: unknown) => {
            console.error('[WorkerManager] Failed to fetch requester for DM:', err);
            return null;
          }));
+
     const audioExists = artifacts.audioParts.length > 0 || artifacts.legacyRecording;
-    let audioDelivery: AudioDelivery = audioExists ? 'not-attempted' : 'not-applicable';
-    let audioMessages = 0;
-    let audioMessagesExpected = 0;
+    const audioSkippedTooLarge = Boolean(artifacts.combinedWavPath && !wavAttachment);
 
     if (!target) {
-      // No destination is not "partial": it is a distinct, recorded state.
+      // Last resort: the guild's system channel, so a session never disappears
+      // without a trace when the configured channels are gone.
+      const system = client.guilds?.cache?.get(session.guildId)?.systemChannel ?? null;
+      if (system?.isTextBased?.() && typeof system.send === 'function') {
+        console.warn('[WorkerManager] Falling back to the guild system channel for delivery');
+        target = system;
+      }
+    }
+
+    if (!target) {
+      console.error(
+        `[WorkerManager] No delivery destination for session ${artifacts.sessionDir}; ` +
+          'audio and transcript remain on disk but nobody was notified',
+      );
       writeDeliveryStatus(artifacts.sessionDir, {
-        audioDelivery,
-        audioMessages,
-        audioMessagesExpected,
+        audioDelivery: audioExists ? 'partial' : 'not-applicable',
+        audioMessages: 0,
         audioParts: artifacts.audioParts.length,
         legacyRecording: artifacts.legacyRecording,
-        manifest: null,
         reason: 'no-destination',
       });
       return;
     }
 
-    // 1) Main message: summary text + small text artifacts. Retry
-    //    without attachments if the attachments push it over the size limit, so
-    //    the summary and links always get through.
+    // 1) Main message: summary text + small text artifacts. Retry without the
+    //    attachments when they push the request over the size limit.
+    let mainDelivered = false;
     try {
       await target.send({ content, files: textAttachments });
+      mainDelivered = true;
     } catch (err) {
       console.error('[WorkerManager] Failed to post delivery message with attachments, retrying without:', err);
       try {
         await target.send({ content });
+        mainDelivered = true;
       } catch (err2) {
         console.error('[WorkerManager] Failed to post delivery message even without attachments:', err2);
       }
     }
 
+    if (!mainDelivered) {
+      // The results may still reach the operator privately.
+      await client.users
+        .fetch(session.requesterId)
+        .then((user: any) =>
+          user?.send?.(
+            `⚠️ I could not post the results of **${session.callName}** in the server. ` +
+              `The files are intact at \`${artifacts.sessionDir}\`.`,
+          ),
+        )
+        .catch((err: unknown) => {
+          console.error('[WorkerManager] Failed to DM the requester about the delivery failure:', err);
+        });
+    }
+
+    // 2) Audio as a separate follow-up so a size failure here cannot suppress
+    //    the summary above. The status is decided by what actually happened.
+    let audioDelivery: AudioDelivery;
+    let audioMessages = 0;
+
+    if (!audioExists) {
+      audioDelivery = 'not-applicable';
+    } else if (mainDelivered && wavAttachment) {
+      try {
+        await target.send({ content: '🔊 Audio recording:', files: [wavAttachment] });
+        audioDelivery = 'complete';
+        audioMessages = 1;
+      } catch (err) {
+        console.error('[WorkerManager] Failed to post audio attachment:', err);
+        audioDelivery = 'partial';
+      }
+    } else {
+      audioDelivery = 'partial';
+      if (audioSkippedTooLarge) {
+        console.log('[WorkerManager] Audio exceeds the Discord attachment limit; kept on disk');
+      }
+    }
+
+    const reason: DeliveryReason = !mainDelivered
+      ? 'failed'
+      : audioDelivery === 'partial'
+        ? 'partial'
+        : 'delivered';
+
     const persistence = writeDeliveryStatus(artifacts.sessionDir, {
       audioDelivery,
       audioMessages,
-      audioMessagesExpected,
       audioParts: artifacts.audioParts.length,
       legacyRecording: artifacts.legacyRecording,
-      manifest: null,
-      reason: 'delivered',
+      reason,
     });
 
     if (persistence === 'failed') {
       console.error(
         '[WorkerManager] Delivery status could not be persisted; ' +
-        'audio delivery result is unchanged.',
+          'audio delivery result is unchanged.',
       );
     }
 
     // A failed status write is NOT an audio delivery failure.
-    if (shouldWarnAudioIncomplete({ audioDelivery })) {
+    if (shouldWarnAudioIncomplete({ audioDelivery }) && mainDelivered) {
       try {
         await target.send({
           content:
@@ -1054,16 +1125,6 @@ export class WorkerManager {
         });
       } catch (err) {
         console.error('[WorkerManager] Failed to post the partial-delivery warning:', err);
-      }
-    }
-
-    // 2) Audio as a separate follow-up so a size failure here can't suppress
-    //    the summary above.
-    if (wavAttachment) {
-      try {
-        await target.send({ content: '🔊 Audio recording:', files: [wavAttachment] });
-      } catch (err) {
-        console.error('[WorkerManager] Failed to post audio attachment:', err);
       }
     }
 

@@ -1,4 +1,4 @@
-import { Config } from '../config';
+import { Config, parseRecapProviderSetting } from '../config';
 import { getSchedules } from './schedule-store';
 import { invalidScheduleReason } from './scheduler';
 
@@ -71,6 +71,49 @@ export async function checkRelay(): Promise<HealthResult> {
 }
 
 /**
+ * Probe an OpenAI-compatible `/models` endpoint. Used for the local STT server
+ * and the openai recap provider: both are easy to point at a host that is not
+ * running, and the old boot stayed green while the first call failed.
+ */
+async function checkModelsEndpoint(
+  label: string,
+  baseUrl: string,
+  apiKey?: string,
+): Promise<HealthResult> {
+  const url = `${baseUrl.trim().replace(/\/+$/, '')}/models`;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5_000);
+    const headers: Record<string, string> = {};
+    if (apiKey && apiKey.trim()) headers.Authorization = `Bearer ${apiKey.trim()}`;
+    const res = await fetch(url, { headers, signal: controller.signal });
+    clearTimeout(timer);
+    if (res.ok) return { ok: true, detail: `${label} reachable at ${baseUrl} (HTTP ${res.status})` };
+    return { ok: false, detail: `${label} returned HTTP ${res.status} at ${baseUrl}` };
+  } catch (err: any) {
+    return { ok: false, detail: `Could not reach ${label} at ${baseUrl}: ${err?.message || err}` };
+  }
+}
+
+/** Probe the local OpenAI-compatible STT server (STT_BATCH_PROVIDER=local). */
+export function checkLocalStt(): Promise<HealthResult> {
+  return checkModelsEndpoint(
+    'local STT',
+    Config.WHISPER_BASE_URL,
+    Config.WHISPER_API_KEY,
+  );
+}
+
+/** Probe the openai-compatible recap provider (RECAP_PROVIDER=openai). */
+export function checkRecapProvider(): Promise<HealthResult> {
+  return checkModelsEndpoint(
+    'recap provider',
+    Config.RECAP_BASE_URL,
+    Config.RECAP_API_KEY,
+  );
+}
+
+/**
  * Run all startup health checks. Logs results loudly and DMs the alert user
  * if anything is wrong, so failures surface immediately on boot rather than
  * silently failing mid-call.
@@ -80,14 +123,33 @@ export async function checkRelay(): Promise<HealthResult> {
  * text channel is visible at startup instead of only at cron fire time.
  */
 export async function runStartupHealthChecks(client: any): Promise<void> {
-  const [dg, relay] = await Promise.all([
+  let recapProvider: ReturnType<typeof parseRecapProviderSetting>;
+  try {
+    recapProvider = parseRecapProviderSetting(Config.RECAP_PROVIDER);
+  } catch (err) {
+    console.error(
+      '[HealthCheck] Invalid recap config:',
+      err instanceof Error ? err.message : err,
+    );
+    recapProvider = 'off';
+  }
+
+  const [dg, relay, localStt, recap] = await Promise.all([
     usesDeepgram()
       ? checkDeepgram()
       : Promise.resolve({
           ok: true,
           detail: 'Deepgram not used (STT_LIVE_PROVIDER=off, STT_BATCH_PROVIDER=local)',
         }),
-    checkRelay(),
+    recapProvider === 'relay'
+      ? checkRelay()
+      : Promise.resolve({ ok: true, detail: 'Relay probe skipped (RECAP_PROVIDER is not relay)' }),
+    Config.STT_BATCH_PROVIDER === 'local'
+      ? checkLocalStt()
+      : Promise.resolve({ ok: true, detail: 'Local STT probe skipped (STT_BATCH_PROVIDER is not local)' }),
+    recapProvider === 'openai'
+      ? checkRecapProvider()
+      : Promise.resolve({ ok: true, detail: 'Recap provider probe skipped (RECAP_PROVIDER is not openai)' }),
   ]);
   const schedules = checkSchedules();
 
@@ -101,6 +163,12 @@ export async function runStartupHealthChecks(client: any): Promise<void> {
 
   if (relay.ok) console.log(`[HealthCheck] ✅ ${relay.detail}`);
   else console.error(`[HealthCheck] ⚠️  RELAY CHECK FAILED: ${relay.detail}`);
+
+  if (localStt.ok) console.log(`[HealthCheck] ✅ ${localStt.detail}`);
+  else console.error(`[HealthCheck] ⚠️  LOCAL STT CHECK FAILED: ${localStt.detail}`);
+
+  if (recap.ok) console.log(`[HealthCheck] ✅ ${recap.detail}`);
+  else console.error(`[HealthCheck] ⚠️  RECAP PROVIDER CHECK FAILED: ${recap.detail}`);
 
   if (schedules.ok) console.log(`[HealthCheck] ✅ Schedules: ${schedules.detail}`);
   else console.error(`[HealthCheck] ⚠️  SCHEDULE CHECK FAILED: ${schedules.detail}`);

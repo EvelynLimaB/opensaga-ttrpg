@@ -2,16 +2,15 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 export type AudioDelivery = 'complete' | 'partial' | 'not-attempted' | 'not-applicable';
+export type DeliveryReason = 'delivered' | 'partial' | 'failed' | 'no-destination';
 export type StatusPersistence = 'written' | 'failed';
 
 export interface DeliveryStatus {
   audioDelivery: AudioDelivery;
   audioMessages: number;
-  audioMessagesExpected: number;
   audioParts: number;
   legacyRecording: boolean;
-  manifest: string | null;
-  reason: string;
+  reason: DeliveryReason;
 }
 
 export interface PersistedDeliveryStatus extends DeliveryStatus {

@@ -202,7 +202,26 @@ function boot(): void {
 
     console.log(`[Interaction] Command: /${interaction.commandName}`);
     const command = commands.get(interaction.commandName);
-    if (!command) return;
+    if (!command) {
+      console.warn(
+        `[Interaction] Unknown command /${interaction.commandName}; the registered command list may be stale. ` +
+          'Restart the bot with --register to refresh it.',
+      );
+      await interaction
+        .reply({
+          content:
+            'This command is not registered with this bot instance. ' +
+            'Restart the bot with `--register` to refresh the slash commands.',
+          flags: MessageFlags.Ephemeral,
+        })
+        .catch((err) => {
+          console.error(
+            `[Interaction] Failed to answer unknown command /${interaction.commandName}:`,
+            err,
+          );
+        });
+      return;
+    }
 
     try {
       await command.execute(interaction);
