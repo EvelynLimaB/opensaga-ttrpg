@@ -29,6 +29,8 @@
       "package.json"
     ],
     "asar": true,
+    "compression": "maximum",
+    "electronLanguages": ["pt-BR", "en-US"],
     "win": {
       "target": [
         "nsis"
