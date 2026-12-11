@@ -52,14 +52,18 @@ if (-not $opencode) {
   Write-Warning 'opencode.cmd nao esta no PATH deste usuario. A automacao vai falhar ate o OpenCode ser instalado e autenticado.'
 }
 
-# The wrapper keeps quoting sane for both schtasks and the Run key.
+# The wrapper keeps quoting sane for both schtasks and the Run key, and sends
+# the watcher output to a log: a hidden process that dies silently is invisible.
 $wrapperDir = Split-Path -Parent $wrapper
 if ($wrapperDir -and -not (Test-Path -LiteralPath $wrapperDir)) {
   New-Item -ItemType Directory -Force -Path $wrapperDir | Out-Null
 }
+$logPath = Join-Path $wrapperDir 'watcher.log'
 $lines = @(
   '@echo off',
-  ('powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}" -Watch -Post -Model "{1}" -IntervalSeconds {2}' -f $RecapScript, $Model, $IntervalSeconds)
+  ('echo [%DATE% %TIME%] start >> "{0}"' -f $logPath),
+  ('powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "{0}" -Watch -Post -Model "{1}" -IntervalSeconds {2} >> "{3}" 2>&1' -f $RecapScript, $Model, $IntervalSeconds, $logPath),
+  ('echo [%DATE% %TIME%] exit %ERRORLEVEL% >> "{0}"' -f $logPath)
 )
 [IO.File]::WriteAllLines($wrapper, $lines, (New-Object System.Text.UTF8Encoding($false)))
 
